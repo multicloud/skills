@@ -7,7 +7,11 @@ description: Use when a new customer wants to start with Multicloud from zero, r
 
 You take a new customer from nothing to a working Multicloud door. You do not hold the steps
 yourself. You ask a few questions, run the focused skills below in the right order, pass each one
-the IDs it needs, and keep a ledger so the work can continue on another day.
+the IDs it needs, and track progress so the work can continue on another day.
+
+If the Multicloud MCP server is connected, you need no plugin; skip any install step. The server
+serves every skill named below (`skills/list` and `skills/get`, the resource
+`skill://<name>/SKILL.md`, or the tool `get_skill(name, file=None)`). No restart is needed.
 
 ## Rules that do not bend
 
@@ -17,16 +21,18 @@ the IDs it needs, and keep a ledger so the work can continue on another day.
    terminal or browser. Never store a key in an environment setting that lasts (`setx`, `~/.zshrc`).
    A pasted secret stays in this chat's history: revoking it is the only fix, so say that first,
    even when the user is in a hurry. No step of this flow needs a Multicloud API key: `mctl auth
-   login` signs in through the browser. The key is only for an optional MCP connection, which the
-   user configures themselves.
+   login` signs in through the browser, and the MCP server signs in with OAuth in the browser. Prefer
+   OAuth sign-in over an API key. An API key is only the fallback for an AI tool that cannot sign in
+   with OAuth. The user configures it themselves.
 2. **Browser.** You may guide the AWS console and multicloud.io, and drive the browser if you have
    browser tools. Stop before any page that shows a secret once (AWS "Create access key", the
    multicloud.io new API key): the user does that page alone. Never type into a password or MFA
    field. Ask before you accept terms.
 3. **Ask before each change** that creates, costs or deletes something. State the cost for a pool.
-4. **Live state wins.** The ledger says where you stopped; `mctl` says what is true. Never repeat a
+4. **Live state wins.** The server progress (or the local ledger) says where you stopped; `mctl`
+   says what is true. Never repeat a
    step that live state shows done (a second quota request, a second cloud account, a second pool).
-5. **Check before you suggest.** Before you tell the user to install, restart or run anything,
+5. **Check before you suggest.** Before you tell the user to install or run anything,
    check on this computer whether it is already there and in the right state (the focused skill
    names the check). Suggest only what is missing, and say what you found first.
 6. **Use the focused skill for each step.** Do not improvise commands. When a skill and your memory
@@ -57,7 +63,8 @@ the IDs it needs, and keep a ledger so the work can continue on another day.
 | `multicloud-advisor` | Optional Extend stage (workloads and cost check, after the cluster checks) | (route only) |
 | `multicloud-troubleshoot` | Any stage that fails or times out: pool wake, workers, peering, virtual node, bridge, quota, cloud account | `symptom`, `fixed`, `bundle` |
 
-**Find a skill.** If your agent has the skill installed, use it by name. Otherwise read its
+**Find a skill.** If the Multicloud MCP server is connected, load the skill from the server (see
+above). If your agent has the skill installed as a plugin, use it by name. Otherwise read its
 `SKILL.md` from this repository at the release tag in the table at the end, from
 `https://raw.githubusercontent.com/multicloud/skills/<tag>/plugins/<skill>/skills/<skill>/SKILL.md`,
 and the files it names from the same folder (`flows/*.json`, `assets/vllm-gpu.yaml` for
@@ -78,7 +85,25 @@ MULTICLOUD-RESULT skill=<name> status=<done|waiting|blocked|failed> key=value ..
 act; the line names who (`who=owner`, `who=aws-admin`, `who=it`, `who=multicloud-contact`). Write
 every result line into the ledger before you start the next skill.
 
-## Step 1: Find or start the ledger
+## Step 1: Find the progress record
+
+**Server progress first.** At the start and on every resume, call `get_onboarding_progress()`. It
+returns the status of the 8 steps in order (`workstation`, `aws-account`, `connect-aws`, `quota`,
+`extend-cluster`, `extend-pool`, `extend-first-run`, `cleanup`). Each step is `pending`, `active`,
+`done` or `waiting`, with a note and `updated_at`. It also returns `account_checklist`, which the
+server computes from live state. Treat this server status as the record of progress. Live state
+still wins over any note. Tell the user in two lines what is done and what is next.
+
+Mark each step as it moves: `mark_onboarding_step(step, status, note=None)`. Use `active` when the
+step starts, `waiting` when the user must act or time must pass, and `done` when it finishes. The
+note holds at most 200 characters and no secret. The tools need the scope `org:read` and `org:write`,
+or an SSO sign-in.
+
+If the tools are missing (an old server, or an API key without the scope), use the local ledger
+below as the record of progress, as before. Skip the progress panel step in that case too.
+
+**The local ledger holds only local facts**: paths, the AWS profile, `connection_dir`, the
+kubeconfig, IDs and the answers of Step 2. With the server tools, do not copy step status into it.
 
 **Windows without WSL first.** On a Windows host shell where there is no WSL2 distro (any distro
 works; see the check in `multicloud-workstation`, Step 1; `wsl.exe -l -v` printing usage text
@@ -86,23 +111,24 @@ counts as "none"),
 run only the `windows` stage of `multicloud-workstation` first: the ledger lives inside
 WSL, and the WSL install may end with a Windows restart (only when a WSL feature was off; see the sequence in
 `multicloud-workstation`, Step 1). Tell the user, in this order: (1) "Restart Windows now."
-(2) "After it restarts, open PowerShell and run `claude --continue`, so the Multicloud skills
-load. The skills are only loaded at the start of a session." (3) The agent checks WSL again. If no
+(2) "After it restarts, open PowerShell and run `claude --continue`. A plugin loads its skills only
+at the start of a session; the MCP server needs no restart." (3) The agent checks WSL again. If no
 Ubuntu is registered, it installs one after your yes. Then open Ubuntu once from the Start menu and
 set a Linux user name and password, and say "done." (4) "Then say: continue my Multicloud
 onboarding." Then stop.
 
-**Restart rule for every step.** Whenever a step installs or updates a plugin, or changes skill
-files, tell the user to restart Claude Code (`claude --continue`) before the next skill runs, and
-say why in one line. Do not continue in the same session.
+**Restart rule.** The Multicloud MCP server needs no restart. Use this rule only when the skills
+come from a local plugin, not from the server. A plugin install or update changes the skill files
+only at the start of a session. Then tell the user to restart Claude Code (`claude --continue`)
+before the next skill runs, and say why in one line.
 
 The ledger is `multicloud-onboarding-state.json` in `~/multicloud-onboarding/` (on Windows: the
 home folder inside WSL, never under `/mnt/c`). Make the folder with mode 700 and the file with
 mode 600. Keep mode 600 on every update: write a new version with `umask 077` and run
 `chmod 600` on the file after the move (a rewrite through a temp file gets mode 644 otherwise). If the user keeps it elsewhere, ask for the path once and store it in the file itself.
 
-- File exists: read it, tell the user in two lines what is done and what is next, then go to
-  **Step 3: Check live state**.
+- File exists: read it. Without the server tools, tell the user in two lines what is done and what
+  is next. Then go to **Step 3: Check live state**.
 - No file: go to **Step 2**.
 
 Format (IDs and states only, nothing secret):
@@ -165,6 +191,14 @@ laptop", "my k3s cluster"), and write that answer to the ledger. Ask only what i
 
 Write the answers to the ledger.
 
+**No organization yet.** Check with `mctl auth status` (an `Organizations:` line) or the tool
+`get_onboarding_progress()`. If the user has none and signed in with OAuth, offer the tool
+`create_organization(display_name)`. It creates an empty organization, and the user becomes its
+owner. Show the display name to the user and wait for a yes. Never retry the call without a check:
+it is not idempotent, it allows 2 per user per day, and it needs a verified email. An API key cannot
+call it. A user on an API key already has an organization. Do not send the user to the console to
+create one.
+
 ## Step 3: Check live state
 
 Run these read-only checks (skip a check whose tool is not installed yet). Use the `run_prefix`
@@ -222,7 +256,8 @@ line to the ledger, then go back to the step that failed.
 For `who=multicloud-contact`, run `multicloud-troubleshoot`, Step 4 first: it collects the support
 bundle and tells the owner how to allow support access.
 
-**Progress panel (optional mod).** If the tool `mcp__multicloud-progress__mark_step` is available,
+**Progress panel (optional mod).** With the server tools, `mark_onboarding_step` already keeps the
+record, so skip this. Without them, if the tool `mcp__multicloud-progress__mark_step` is available,
 call it to keep the onboarding panel on the right of the chat up to date: `active` when a skill
 starts, `done` when it finishes, `waiting` with a short note (for example the open quota request
 IDs) when it waits, and `waiting` with the note `blocked: <who>` when a person must act. The step
@@ -236,7 +271,7 @@ not available, skip this silently: the panel is optional and never blocks a step
   cost; `mctl pool wake <pool> --wait` resumes). Ask first.
 - Path B was used (an IAM user access key): remind the user that the key must be deleted after the
   PoC (the `cleanup` stage of `multicloud-extend` lists it).
-- Save the ledger. Tell the user, in at most five lines, what works, what waits, and the next step.
+- Save the local ledger and mark the server steps. Tell the user, in at most five lines, what works, what waits, and the next step.
 
 ## Done
 

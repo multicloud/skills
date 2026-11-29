@@ -9,6 +9,13 @@ You make the user's computer ready: on Windows a Linux shell (WSL2), a multiclou
 command-line tools, and the Multicloud sign-in. The steps, with the exact commands per system, are
 in `flows/workstation.json` next to this file. Follow them in the order of this file.
 
+If the Multicloud MCP server is connected, you need no plugin; skip any install step. At the start
+and on resume, call `get_onboarding_progress()` and treat the server status as the record of
+progress (live state still wins). Call `mark_onboarding_step("workstation", status, note)`: `active`
+when you start, `waiting` when the user must act, `done` when finished. The ledger of
+`multicloud-onboarding` holds only local facts (paths, `wsl_distro`, `run_prefix`, IDs). If the tools
+are missing (an old server, or an API key without scope), use that ledger as the record instead.
+
 ## Rules that do not bend
 
 1. **The user types every password and code.** Linux password, `sudo` password, multicloud.io
@@ -16,7 +23,7 @@ in `flows/workstation.json` next to this file. Follow them in the order of this 
 2. **Never handle a Multicloud API key.** The new-key page on multicloud.io shows the key once: the
    user does that page alone, and puts the key into their AI tool's settings themselves. If the
    user pastes a key, tell them to revoke it (Account › API keys) and make a new one.
-   `mctl auth login` (browser sign-in) needs no key: prefer it.
+   `mctl auth login` and the MCP server's OAuth sign-in (browser) need no key: prefer them.
 3. **Never store a key in a lasting setting** (`setx`, `~/.bashrc`, `~/.zshrc`, a `.env` file).
 4. **Check before you suggest.** Before you suggest any install, restart, sign-in or command,
    run its read-only check on this computer and suggest only what is missing or wrong. Examples:
@@ -117,9 +124,13 @@ On a Windows host shell:
 
 ## Step 2: Multicloud account (stage `multicloud-account`)
 
-Skip if the user already has one. The user registers at multicloud.io, verifies the email and
-creates the organization (they become its owner). Ask for the **organization ID** (the short name;
-it is not secret).
+Skip if the user already has one. The user registers at multicloud.io and verifies the email. If
+the user has no organization and signed in to the MCP server with OAuth, offer the tool
+`create_organization(display_name)`: it creates an empty organization, and the user becomes its
+owner. Show the display name first and wait for a yes. The tool needs a verified email, allows 2 per
+user per day, and is not idempotent: never retry it blindly. An API key cannot call it, but a user
+on an API key already has an organization. Without the tool, the user creates the organization in
+the console. Ask for the **organization ID** (the short name; it is not secret).
 
 ## Step 3: Tools (stage `tools`)
 
@@ -157,12 +168,16 @@ an exit code 3 on those steps later means this sign-in is not the owner.
 
 ## Step 5: Connect the AI (stage `connect-ai`, optional)
 
-Only when the user wants their AI to use the Multicloud MCP server (`https://mcp.multicloud.io/mcp`).
+Recommended: connect the Multicloud MCP server (`https://mcp.multicloud.io/mcp`). It serves all
+Multicloud skills, so the user needs no plugin and no restart. For Claude Code run
+`claude mcp add --transport http --scope user multicloud https://mcp.multicloud.io/mcp`, then the
+user signs in with `/mcp`. For Claude desktop or claude.ai, the user adds a custom connector with
+the same URL. If you run through this server already, this step is done.
 `mctl` covers every onboarding step without it. Step `add-mcp-server` lists the setup for each AI
 tool (`tools`: Claude Code, Claude desktop and web, Cursor, GitHub Copilot, OpenAI Codex, Gemini CLI,
 another tool). Ask which tool the user has, and give only that entry. Each one signs in through the
 browser with the multicloud.io account: no key. You may run a terminal command of that entry for the
-user after a yes (for example `claude mcp add ...`); the sign-in itself is theirs. Only when the tool
+user after a yes (for example `claude mcp add ...`); the sign-in itself is theirs. Prefer the OAuth sign-in. Only when the tool
 cannot sign in through a browser: the user makes an API key and puts it into the tool's MCP settings
 themselves (step `create-api-key` is `user`). You may show the header shape with `mca_…` as the
 placeholder, never a real key.

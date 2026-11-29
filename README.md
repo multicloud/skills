@@ -1,10 +1,21 @@
 # Multicloud skills
 
+Connect your agent to the Multicloud MCP server. One step. You need no plugin, no restart and no API key.
+
 ```bash
-claude plugin marketplace add multicloud/skills && claude plugin install multicloud-advisor@multicloud
+claude mcp add --transport http --scope user multicloud https://mcp.multicloud.io/mcp
 ```
 
-Then tell your agent: *"audit my cluster with the Multicloud Advisor."*
+Then sign in with OAuth in the browser (in Claude Code, run `/mcp`). In Claude Desktop or claude.ai,
+add a custom connector with the URL `https://mcp.multicloud.io/mcp`. The server serves every skill
+in this repository. Tell your agent: *"Onboard me to Multicloud."* or *"Run the Multicloud GPU PoC."*
+Clients without skill support call the tool `get_skill(name)`.
+
+The Advisor skill runs against a local Advisor server, not against the Multicloud MCP server. Tell
+your agent: *"audit my cluster with the Multicloud Advisor."*
+
+Optional: install the skills locally (offline use, or a client that does not load skills from the
+server): `claude plugin marketplace add multicloud/skills && claude plugin install multicloud-advisor@multicloud`.
 
 Not using Claude Code? Any agent that speaks MCP can follow the same instructions — point it at
 <https://multicloud.io/agent/skill.md> and tell it to read that URL and follow it. You lose
@@ -63,6 +74,16 @@ Reserved names are listed here rather than as entries in
 
 ## Onboarding from zero
 
+Connect the server (see the top of this page) and sign in. Then tell your agent: *"Onboard me to
+Multicloud."* or *"Run the Multicloud GPU PoC."* No plugin and no restart are needed. If you have no
+organization yet, the agent offers to create one with the tool `create_organization` (OAuth sign-in
+only). The server records your progress (`get_onboarding_progress`), so you can continue on another
+day from any computer.
+
+### Optional: install the skills locally
+
+Use this for offline work, or for a client that does not load skills from the server.
+
 ```bash
 claude plugin marketplace add multicloud/skills
 for p in onboarding workstation aws-account-setup connect-aws quota extend troubleshoot ci-pool progress; do
@@ -70,9 +91,9 @@ for p in onboarding workstation aws-account-setup connect-aws quota extend troub
 done
 ```
 
-Then tell your agent: *"Onboard me to Multicloud."* or *"Run the Multicloud GPU PoC."* It asks
-which door you want and what you have, and continues another day where it stopped
-(*"Continue my Multicloud onboarding."*).
+Restart Claude Code after the install. Then tell your agent: *"Onboard me to Multicloud."* It asks
+which door you want and what you have. To continue another day, say: *"Continue my Multicloud
+onboarding."*
 
 Another agent: tell it to read and follow
 <https://raw.githubusercontent.com/multicloud/skills/main/plugins/multicloud-onboarding/skills/multicloud-onboarding/SKILL.md>.

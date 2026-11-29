@@ -460,7 +460,7 @@ const STAGES = [
   ]
  },
  {
-  "t": "Connect your AI (optional)",
+  "t": "Connect your AI",
   "note": "An AI agent can run the commands on this page for you and explain each step. Any agent that can run terminal commands and use MCP servers works. Without an AI, run the commands yourself.",
   "dg": "ai",
   "steps": [
@@ -512,17 +512,17 @@ const STAGES = [
       "c": "{\n  \"mcpServers\": {\n    \"multicloud\": {\n      \"type\": \"http\",\n      \"url\": \"https://mcp.multicloud.io/mcp\"\n    }\n  }\n}"
      }
     ],
-    "g": "Restart your AI tool after the change if it does not show the Multicloud tools."
+    "g": "If your AI tool does not show the Multicloud tools, open its list of MCP servers (in Claude Code: /mcp) and sign in."
    },
    {
-    "h": "Add the Multicloud onboarding skill (if your AI supports skills)",
+    "h": "Connect the server, sign in, and start the PoC",
     "who": "You, in a terminal",
-    "d": "Recommended. The multicloud-onboarding skill runs this whole page with you: it asks what you want to run, checks your computer, connects your AWS account, requests quota and runs the first workload. It asks before each change, and keeps a ledger so you can continue after a quota wait. Example for Claude Code (the skills are public at github.com/multicloud/skills):",
-    "c": "claude plugin marketplace add multicloud/skills\nclaude plugin install multicloud-onboarding@multicloud",
-    "g": "Restart Claude Code after the install (claude --continue), then say: “Run the Multicloud GPU PoC”. To update: claude plugin marketplace update multicloud, then claude plugin update multicloud-onboarding@multicloud, then restart."
+    "d": "Recommended. The Multicloud server gives your AI the multicloud-onboarding skill and the other Multicloud skills. You need no plugin, no restart and no API key. The skill runs this whole page with you: it asks what you want to run, checks your computer, connects your AWS account, requests quota and runs the first workload. It asks before each change, and tracks your progress on the server so you can continue after a quota wait. Connect the server (Claude Code example below; other tools are in the previous step), then sign in with OAuth in the browser: in Claude Code, run /mcp, select multicloud and sign in.",
+    "c": "claude mcp add --transport http --scope user multicloud https://mcp.multicloud.io/mcp",
+    "g": "Then say: “Run the Multicloud GPU PoC”. Optional, for offline use or a client that does not load skills from the server: claude plugin marketplace add multicloud/skills && claude plugin install multicloud-onboarding@multicloud. A plugin needs a restart of Claude Code (claude --continue). To update it: claude plugin marketplace update multicloud, then claude plugin update multicloud-onboarding@multicloud."
    },
    {
-    "h": "Only if your AI tool cannot sign in: create an API key",
+    "h": "Only if your AI tool cannot sign in with OAuth: create an API key",
     "who": "You, in the console",
     "d": "On multicloud.io, open Account › API keys and click Create. Copy the key now: the console shows it only once. Put it into your AI tool's MCP settings as the header Authorization: Bearer mca_… and nowhere else. Never paste it into a chat.",
     "in": [

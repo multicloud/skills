@@ -35,6 +35,7 @@ this document; on a release installed before that, name the server pod explicitl
 | "List price only" after granting a role | [Tier 3 still says "list price only"](#tier-3-still-says-list-price-only-after-you-granted-the-read-only-role) |
 | The number changed | [The number changed between two questions](#the-number-changed-between-two-questions) |
 | A quoted figure is nowhere on the page | [A figure your agent quoted is not on the page](#a-figure-your-agent-quoted-is-not-on-the-page) |
+| The agent does not find the Multicloud skills | [The agent does not find the Multicloud skills](#the-agent-does-not-find-the-multicloud-skills) |
 | `claude plugin marketplace add` fails | [`claude plugin marketplace add` fails with a git or SSH error](#claude-plugin-marketplace-add-fails-with-a-git-or-ssh-error) |
 | `helm upgrade` fails immediately | [`helm upgrade` aborts before anything is applied](#helm-upgrade-aborts-before-anything-is-applied) |
 | "additional properties … not allowed" | [`helm upgrade` aborts before anything is applied](#helm-upgrade-aborts-before-anything-is-applied) |
@@ -660,6 +661,24 @@ the way the console does, so the person receiving it can make this same check.
 ---
 
 ## Install and upgrade
+
+### The agent does not find the Multicloud skills
+
+**What is happening.** The Multicloud MCP server serves the skills. The agent cannot load them
+when the server is not connected, or when the sign-in is missing or expired.
+
+**What to do.**
+
+1. Check that the server is connected and signed in. In Claude Code, run `/mcp` and look for
+   `multicloud`. If it is missing, run
+   `claude mcp add --transport http --scope user multicloud https://mcp.multicloud.io/mcp`.
+   If it shows "needs authentication", select it and sign in with OAuth in the browser.
+2. Ask the agent to call the tool `get_skill` (for example `get_skill("multicloud-advisor")`). A
+   client without skill support reads the skill this way. You need no restart.
+3. Last resort: install the plugin. For offline use, or a client that does not load skills from
+   the server, run `claude plugin marketplace add multicloud/skills && claude plugin install
+   multicloud-advisor@multicloud`, then restart Claude Code. If `marketplace add` fails, see the
+   next entry.
 
 ### `claude plugin marketplace add` fails with a git or SSH error
 

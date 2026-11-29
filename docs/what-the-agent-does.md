@@ -248,7 +248,7 @@ silently degraded report. Turning it off is a decision to make with the command 
 | The Advisor | `helm uninstall` — removes every object it created |
 | A cloud role | Revocation instructions ship inside the grant request itself |
 | The catalog key | Revoke it yourself from your account page once self-serve signup opens — see [signup.md](signup.md). Until then, ask your Multicloud contact |
-| The agent's access | Uninstall the skill; it holds no standing credential of its own |
+| The agent's access | Remove the `multicloud` MCP server from your client (`claude mcp remove multicloud`), and uninstall the plugin if you installed one; it holds no standing credential of its own |
 
 Note that uninstalling the Advisor does **not** revoke your catalog key — revoke it separately if
 you are finished.
