@@ -31,7 +31,7 @@ One command. You need no plugin, no restart and no API key. The server gives you
 Advisor skill and every other Multicloud skill.
 
 ```bash
-claude mcp add --transport http --scope user multicloud https://mcp.multicloud.io/mcp
+claude mcp add --transport http --scope user --client-id multicloud-mcp-client --callback-port 33418 multicloud https://mcp.multicloud.io/mcp
 ```
 
 Sign in with OAuth in the browser (in Claude Code, run `/mcp`). In Claude Desktop or claude.ai, add a

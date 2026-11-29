@@ -191,13 +191,18 @@ laptop", "my k3s cluster"), and write that answer to the ledger. Ask only what i
 
 Write the answers to the ledger.
 
-**No organization yet.** Check with `mctl auth status` (an `Organizations:` line). A scope or auth
-error from `get_onboarding_progress` does not mean "no organization": treat it as unknown and use
-`mctl auth status` to decide. If the user has none and signed in with OAuth, offer the tool
-`create_organization(display_name)`. It creates an empty organization, and the user becomes its
-owner. Show the display name to the user and wait for a yes. If the call returns an error, show the error to the user and do not retry blindly: it is not idempotent, it allows 2 per user per day, and it needs a verified email. An API key cannot
-call it. A user on an API key already has an organization. Without the tool, the user creates the
-organization in the console.
+**No organization yet.** An organization tool (for example `list_pools`) that answers 403 "This
+sign-in belongs to no organization" means the user has none. Without the MCP server, check with
+`mctl auth status` (an `Organizations:` line). Any other scope or auth error from
+`get_onboarding_progress` does not mean "no organization": treat it as unknown. If the user has none and signed in with OAuth, you create the organization:
+propose a display name, wait for the user's yes, then call the tool `create_organization(display_name)`.
+It creates an empty organization, and the user becomes its owner. The next tool call sees the new
+organization: the user does not reconnect. Never call the tool twice without reading the first
+answer. It is not idempotent, it allows 2 per user per day, and it needs a verified email. If the
+call returns an error, show the error and follow the `next_steps` of the tool: do not retry blindly.
+An API key cannot call it, and a user on an API key already has an organization. The fallback is the
+console: the user creates the organization there when the user prefers it, uses an API key, or the
+tool fails.
 
 ## Step 3: Check live state
 

@@ -671,7 +671,7 @@ when the server is not connected, or when the sign-in is missing or expired.
 
 1. Check that the server is connected and signed in. In Claude Code, run `/mcp` and look for
    `multicloud`. If it is missing, run
-   `claude mcp add --transport http --scope user multicloud https://mcp.multicloud.io/mcp`.
+   `claude mcp add --transport http --scope user --client-id multicloud-mcp-client --callback-port 33418 multicloud https://mcp.multicloud.io/mcp`.
    If it shows "needs authentication", select it and sign in with OAuth in the browser.
 2. Ask the agent to call the tool `get_skill` (for example `get_skill("multicloud-advisor")`). A
    client without skill support reads the skill this way. You need no restart.
