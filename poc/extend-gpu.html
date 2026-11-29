@@ -512,12 +512,12 @@ const STAGES = [
       "c": "{\n  \"mcpServers\": {\n    \"multicloud\": {\n      \"type\": \"http\",\n      \"url\": \"https://mcp.multicloud.io/mcp\"\n    }\n  }\n}"
      }
     ],
-    "g": "If your AI tool does not show the Multicloud tools, open its list of MCP servers (in Claude Code: /mcp) and sign in."
+    "g": "Claude Code needs no restart: run /mcp and sign in. For Cursor, GitHub Copilot, OpenAI Codex, Gemini CLI and Claude Desktop, restart or reload your AI tool if it does not show the Multicloud tools."
    },
    {
     "h": "Start the PoC",
-    "who": "You, in a terminal",
-    "d": "After you connect your AI tool and sign in (the previous step), say: “Run the Multicloud GPU PoC”. You need no plugin, no restart and no API key.",
+    "who": "You, in your AI tool",
+    "d": "After you connect your AI tool and sign in (the previous step), say: “Run the Multicloud GPU PoC”. You need no plugin and no API key. Claude Code needs no restart.",
     "g": "Optional, for offline use or a client that does not load skills from the server: claude plugin marketplace add multicloud/skills && claude plugin install multicloud-onboarding@multicloud. A plugin needs a restart of Claude Code (claude --continue). To update it: claude plugin marketplace update multicloud, then claude plugin update multicloud-onboarding@multicloud."
    },
    {

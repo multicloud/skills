@@ -10,11 +10,11 @@ command-line tools, and the Multicloud sign-in. The steps, with the exact comman
 in `flows/workstation.json` next to this file. Follow them in the order of this file.
 
 If the Multicloud MCP server is connected, you need no plugin; skip any install step. At the start
-and on resume, call `get_onboarding_progress()` and treat the server status as the record of
+and on resume, if the tool `get_onboarding_progress` is available, call it and treat the server status as the record of
 progress (live state still wins). Call `mark_onboarding_step("workstation", status, note)`: `active`
 when you start, `waiting` when the user must act, `done` when finished. The ledger of
-`multicloud-onboarding` holds only local facts (paths, `wsl_distro`, `run_prefix`, IDs). If the tools
-are missing (an old server, or an API key without scope), use that ledger as the record instead.
+`multicloud-onboarding` holds only local facts (paths, `wsl_distro`, `run_prefix`, IDs). If a call
+fails or the tools are missing (an old server, or an API key without scope), use that ledger as the record instead.
 
 ## Rules that do not bend
 
@@ -169,11 +169,11 @@ an exit code 3 on those steps later means this sign-in is not the owner.
 ## Step 5: Connect the AI (stage `connect-ai`, recommended)
 
 Recommended, because the server provides the skills and the progress tools: connect the Multicloud MCP server (`https://mcp.multicloud.io/mcp`). It serves all
-Multicloud skills, so the user needs no plugin and no restart. For Claude Code run
+Multicloud skills, so the user needs no plugin. Claude Code needs no restart; restart or reload Cursor, Copilot, Codex, Gemini CLI and Claude desktop if they do not show the tools. For Claude Code run
 `claude mcp add --transport http --scope user multicloud https://mcp.multicloud.io/mcp`, then the
 user signs in with `/mcp`. For Claude desktop or claude.ai, the user adds a custom connector with
 the same URL. If you run through this server already, this step is done.
-`mctl` covers every onboarding step without it. Step `add-mcp-server` lists the setup for each AI
+`mctl` can do the steps without it, but the user then loses the server skills and progress. Step `add-mcp-server` lists the setup for each AI
 tool (`tools`: Claude Code, Claude desktop and web, Cursor, GitHub Copilot, OpenAI Codex, Gemini CLI,
 another tool). Ask which tool the user has, and give only that entry. Each one signs in through the
 browser with the multicloud.io account: no key. You may run a terminal command of that entry for the

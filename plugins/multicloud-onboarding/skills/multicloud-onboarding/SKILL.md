@@ -191,8 +191,9 @@ laptop", "my k3s cluster"), and write that answer to the ledger. Ask only what i
 
 Write the answers to the ledger.
 
-**No organization yet.** Check with `mctl auth status` (an `Organizations:` line) or the tool
-`get_onboarding_progress()`. If the user has none and signed in with OAuth, offer the tool
+**No organization yet.** Check with `mctl auth status` (an `Organizations:` line). A scope or auth
+error from `get_onboarding_progress` does not mean "no organization": treat it as unknown and use
+`mctl auth status` to decide. If the user has none and signed in with OAuth, offer the tool
 `create_organization(display_name)`. It creates an empty organization, and the user becomes its
 owner. Show the display name to the user and wait for a yes. If the call returns an error, show the error to the user and do not retry blindly: it is not idempotent, it allows 2 per user per day, and it needs a verified email. An API key cannot
 call it. A user on an API key already has an organization. Without the tool, the user creates the
