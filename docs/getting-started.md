@@ -25,9 +25,24 @@ Honest up front, because the answer determines whether you should bother.
 If you would rather grant nothing at all, the Advisor still produces a report. It will just be
 less precise, and it will tell you exactly how much less.
 
-## Step 1 — Install the skill
+## Step 1 — Connect the Multicloud MCP server
 
-One command. Your agent gains the ability to install, configure and drive the Advisor.
+One command. You need no plugin, no restart and no API key. The server gives your agent the
+Advisor skill and every other Multicloud skill.
+
+```bash
+claude mcp add --transport http --scope user multicloud https://mcp.multicloud.io/mcp
+```
+
+Sign in with OAuth in the browser (in Claude Code, run `/mcp`). In Claude Desktop or claude.ai, add a
+custom connector with the URL `https://mcp.multicloud.io/mcp`. Then tell your agent: *"audit my
+cluster with the Multicloud Advisor."* If the agent does not find the skill, ask it to call
+`get_skill("multicloud-advisor")`. The Advisor itself runs on your cluster, and your agent
+connects to that local Advisor server, not to `mcp.multicloud.io`.
+
+### Optional: install the skills locally
+
+Use this for offline work, or for a client that does not load skills from the server.
 
 ```bash
 claude plugin marketplace add multicloud/skills && claude plugin install multicloud-advisor@multicloud

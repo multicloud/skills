@@ -66,7 +66,7 @@
      "who_kind": "browser",
      "h": "Create your organization",
      "who": "You, in the console",
-     "d": "You become the organization owner. Write down the organization ID: you may need it later.",
+     "d": "You become the organization owner. Write down the organization ID: you may need it later. If your AI is already connected to the Multicloud server, it can create the organization for you with create_organization.",
      "in": [
       "Organization name",
       "Organization ID (short name)"
@@ -77,7 +77,7 @@
   },
   {
    "id": "connect-ai",
-   "t": "Connect your AI (optional)",
+   "t": "Connect your AI",
    "note": "An AI agent can run the commands on this page for you and explain each step. Any agent that can run terminal commands and use MCP servers works. Without an AI, run the commands yourself.",
    "dg": "ai",
    "steps": [
@@ -87,7 +87,7 @@
      "h": "Connect your AI tool to Multicloud",
      "who": "You, in your AI tool",
      "d": "Pick your AI tool below. Each one adds the Multicloud MCP server (https://mcp.multicloud.io/mcp, Streamable HTTP) and signs you in with your multicloud.io account in the browser. You need no key. Then ask your AI to list the Multicloud tools to check the connection.",
-     "g": "Restart your AI tool after the change if it does not show the Multicloud tools.",
+     "g": "Claude Code needs no restart: run /mcp and sign in. For Cursor, GitHub Copilot, OpenAI Codex, Gemini CLI and Claude Desktop, restart or reload your AI tool if it does not show the Multicloud tools.",
      "tools": [
       {
        "id": "claude-code",
@@ -136,16 +136,15 @@
     {
      "id": "add-skills",
      "who_kind": "ask",
-     "h": "Add the Multicloud onboarding skill (if your AI supports skills)",
-     "who": "You, in a terminal",
-     "d": "Recommended. The multicloud-onboarding skill runs this whole page with you: it asks what you want to run, checks your computer, connects your AWS account, requests quota and runs the first workload. It asks before each change, and keeps a ledger so you can continue after a quota wait. Example for Claude Code (the skills are public at github.com/multicloud/skills):",
-     "c": "claude plugin marketplace add multicloud/skills\nclaude plugin install multicloud-onboarding@multicloud",
-     "g": "Restart Claude Code after the install (claude --continue), then say: “Run the Multicloud GPU PoC”. To update: claude plugin marketplace update multicloud, then claude plugin update multicloud-onboarding@multicloud, then restart."
+     "h": "Start the PoC",
+     "who": "You, in your AI tool",
+     "d": "After you connect your AI tool and sign in (the previous step), say: “Run the Multicloud GPU PoC”. You need no plugin and no API key. Claude Code needs no restart.",
+     "g": "Optional, for offline use or a client that does not load skills from the server: claude plugin marketplace add multicloud/skills && claude plugin install multicloud-onboarding@multicloud. A plugin needs a restart of Claude Code (claude --continue). To update it: claude plugin marketplace update multicloud, then claude plugin update multicloud-onboarding@multicloud."
     },
     {
      "id": "create-api-key",
      "who_kind": "user",
-     "h": "Only if your AI tool cannot sign in: create an API key",
+     "h": "Only if your AI tool cannot sign in with OAuth: create an API key",
      "who": "You, in the console",
      "d": "On multicloud.io, open Account › API keys and click Create. Copy the key now: the console shows it only once. Put it into your AI tool's MCP settings as the header Authorization: Bearer mca_… and nowhere else. Never paste it into a chat.",
      "in": [

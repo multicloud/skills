@@ -72,7 +72,7 @@ Then show the labels from step `labels`: only the sizes in the pool's classes ge
 ## Pause or delete (stage `pause`)
 
 - No jobs for a while: `mctl pool hibernate ci` (ask). A hibernated pool runs no runner, so a job with its labels does not start until
-  `mctl pool wake ci --wait`.
+  `mctl pool wake ci --wait`. If the MCP tool `wake_pool` returns a task, check the task status before you start a job.
 - Delete only on request (ask; cannot be undone). The user then removes the GitHub App in GitHub.
 
 ## Hand back

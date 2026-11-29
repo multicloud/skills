@@ -129,10 +129,15 @@ quota waits).
 Put the cloud-account ID and the region into the commands: the flow shows `us-east-1` as an
 example; use the region of the quota (GPU) or the region the user chose. Then open the pools page
 (`https://multicloud.io/console/pools`) and tell the user they can follow the creation there, and
-that they should come back to this chat. Poll `wait-ready` here: run `mctl pool show <pool>` once
-a minute until `Status: ready`, at most 20 minutes; then stop and give the output to the user for
+that they should come back to this chat. Poll `wait-ready` yourself (when the pool came from `mctl`, or an MCP tool returned a plain answer): run `mctl pool show <pool>` once a minute until `Status: ready`, at most 20 minutes; then stop and give the output to the user for
 their Multicloud contact (skill `multicloud-troubleshoot`, Step 4, collects it). Errors: `ACCOUNT_NOT_READY` (409) → verify
 the account (skill `multicloud-connect-aws`); a 422 names the bad field.
+
+**MCP tasks.** For the MCP tools `wake_pool`, `create_extend_pool` and `rotate_pool_credentials`: if
+the result is a task (it has a task id or status `working`), the client tracks it. Tell the user it
+runs. Run no sleep or poll loop. Check the task status (the client's task status, `tasks/get`) before
+the next dependent step. On a failed task, show the error and use the `multicloud-troubleshoot` skill.
+If the result is a plain answer, use the poll steps above.
 
 ## Step 3: Connect the cluster (stage `peering`)
 
@@ -225,14 +230,19 @@ and ask the Multicloud contact.
 
 ## Pause, resume, clean up
 
-- Stop for the day: `mctl pool hibernate <pool>` (ask). Resume: `mctl pool wake <pool> --wait`. A
+- Stop for the day: `mctl pool hibernate <pool>` (ask). Resume: `mctl pool wake <pool> --wait`. The MCP tool `wake_pool` follows the
+  MCP tasks paragraph in the pool step. A
   peering cannot be created on a hibernated pool (409 `POOL_HIBERNATED`).
 - Clean up only when the user asks: stage `cleanup`, in the order of the flow. The proxy goes first
   (`kubectl delete namespace multicloud-extend-proxy`): when it stops, it removes its registration with
   its key. Then the user revokes the `extend-proxy` key in the console (for `cpu-burst`, skip
   the vLLM lines and use pool `burst`). Put the real region, AWS profile and connection folder
   (from the onboarding ledger or skill `multicloud-connect-aws`) into the `<…>` placeholders. Ask once for the whole list and say that the pool delete
-  cannot be undone. Stop the background port-forward first:
+  cannot be undone. The MCP tool `delete_pool` confirms at tool level. Send a
+  `confirm_token` only after the user confirmed the deletion of this specific pool, named in this
+  conversation. If the client shows a form, the form is that confirmation. If not, ask the user once,
+  name the pool and say it cannot be undone, then send the token. Never send the token on a generic
+  "yes" given before you named the pool. Add no further typed confirmation. Stop the background port-forward first:
   `kill "$(cat ~/multicloud-onboarding/port-forward.pid)"`. Then `check-nothing-left` (its `aws`
   command needs an AWS sign-in to the account: put `AWS_PROFILE=<profile>` before it; for a new
   account without a sign-in there, skip it, because closing the account removes everything in it).
