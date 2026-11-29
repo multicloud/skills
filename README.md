@@ -1,6 +1,6 @@
 # Multicloud skills
 
-Connect your agent to the Multicloud MCP server. One step. You need no plugin, no restart and no API key.
+Connect your agent to the Multicloud MCP server. One step. You need no plugin and no API key. Claude Code needs no restart; other clients may need a restart or reload.
 
 ```bash
 claude mcp add --transport http --scope user multicloud https://mcp.multicloud.io/mcp
@@ -75,7 +75,7 @@ Reserved names are listed here rather than as entries in
 ## Onboarding from zero
 
 Connect the server (see the top of this page) and sign in. Then tell your agent: *"Onboard me to
-Multicloud."* or *"Run the Multicloud GPU PoC."* No plugin and no restart are needed. If you have no
+Multicloud."* or *"Run the Multicloud GPU PoC."* No plugin is needed, and Claude Code needs no restart. If you have no
 organization yet, the agent offers to create one with the tool `create_organization` (OAuth sign-in
 only). The server records your progress (`get_onboarding_progress`), so you can continue on another
 day from any computer.

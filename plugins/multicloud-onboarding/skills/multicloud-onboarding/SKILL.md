@@ -100,7 +100,7 @@ note holds at most 200 characters and no secret. `get_onboarding_progress` needs
 or an SSO sign-in.
 
 If a call to `get_onboarding_progress` or `mark_onboarding_step` fails for any reason (a missing tool,
-a missing scope, a server error), use the local ledger below as the record of progress, as before. Skip the progress panel step in that case too.
+a missing scope, a server error), use the local ledger below as the record of progress, as before.
 
 **The local ledger holds only local facts**: paths, the AWS profile, `connection_dir`, the
 kubeconfig, IDs and the answers of Step 2. It also keeps a copy of each step status as an offline record. The server is the record when it is reachable.
