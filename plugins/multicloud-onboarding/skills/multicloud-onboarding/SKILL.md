@@ -96,7 +96,7 @@ still wins over any note. Tell the user in two lines what is done and what is ne
 
 Mark each step as it moves: `mark_onboarding_step(step, status, note=None)`. Use `active` when the
 step starts, `waiting` when the user must act or time must pass, and `done` when it finishes. The
-note holds at most 200 characters and no secret. The tools need the scope `org:read` and `org:write`,
+note holds at most 200 characters and no secret. `get_onboarding_progress` needs the scope `org:read`, `mark_onboarding_step` needs `org:write`,
 or an SSO sign-in.
 
 If the tools are missing (an old server, or an API key without the scope), use the local ledger

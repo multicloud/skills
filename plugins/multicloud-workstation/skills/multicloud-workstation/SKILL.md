@@ -124,7 +124,8 @@ On a Windows host shell:
 
 ## Step 2: Multicloud account (stage `multicloud-account`)
 
-Skip if the user already has one. The user registers at multicloud.io and verifies the email. If
+Skip if the user already has one. The user registers at multicloud.io and verifies the email. The
+user needs no organization before connecting the AI: recommend skipping the console step. If
 the user has no organization and signed in to the MCP server with OAuth, offer the tool
 `create_organization(display_name)`: it creates an empty organization, and the user becomes its
 owner. Show the display name first and wait for a yes. The tool needs a verified email, allows 2 per

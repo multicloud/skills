@@ -64,14 +64,15 @@
     {
      "id": "create-organization",
      "who_kind": "browser",
-     "h": "Create your organization",
-     "who": "You, in the console",
-     "d": "You become the organization owner. Write down the organization ID: you may need it later.",
+     "h": "Create your organization (recommended: skip this step)",
+     "who": "You, in the console (optional)",
+     "d": "Recommended: skip this step. After you connect your AI in the next stage and sign in, your AI creates the organization for you (create_organization). Alternative: create it in the console now. You become the organization owner. Write down the organization ID: you may need it later.",
      "in": [
       "Organization name",
       "Organization ID (short name)"
      ],
-     "detect": "organization"
+     "detect": "organization",
+     "optional": true
     }
    ]
   },
@@ -136,11 +137,10 @@
     {
      "id": "add-skills",
      "who_kind": "ask",
-     "h": "Connect the server, sign in, and start the PoC",
+     "h": "Start the PoC",
      "who": "You, in a terminal",
-     "d": "Recommended. The Multicloud server gives your AI the multicloud-onboarding skill and the other Multicloud skills. You need no plugin, no restart and no API key. The skill runs this whole page with you: it asks what you want to run, checks your computer, connects your AWS account, requests quota and runs the first workload. It asks before each change, and tracks your progress on the server so you can continue after a quota wait. Connect the server (Claude Code example below; other tools are in the previous step), then sign in with OAuth in the browser: in Claude Code, run /mcp, select multicloud and sign in.",
-     "c": "claude mcp add --transport http --scope user multicloud https://mcp.multicloud.io/mcp",
-     "g": "Then say: “Run the Multicloud GPU PoC”. Optional, for offline use or a client that does not load skills from the server: claude plugin marketplace add multicloud/skills && claude plugin install multicloud-onboarding@multicloud. A plugin needs a restart of Claude Code (claude --continue). To update it: claude plugin marketplace update multicloud, then claude plugin update multicloud-onboarding@multicloud."
+     "d": "After you connect your AI tool and sign in (the previous step), say: “Run the Multicloud GPU PoC”. You need no plugin, no restart and no API key.",
+     "g": "Optional, for offline use or a client that does not load skills from the server: claude plugin marketplace add multicloud/skills && claude plugin install multicloud-onboarding@multicloud. A plugin needs a restart of Claude Code (claude --continue). To update it: claude plugin marketplace update multicloud, then claude plugin update multicloud-onboarding@multicloud."
     },
     {
      "id": "create-api-key",
