@@ -450,8 +450,8 @@ const STAGES = [
    },
    {
     "h": "Create your organization",
-    "who": "You, in the console",
-    "d": "You become the organization owner. Write down the organization ID: you may need it later. If your AI is already connected to the Multicloud server, it can create the organization for you with create_organization.",
+    "who": "Your AI, or you in the console",
+    "d": "You become the organization owner. Write down the organization ID: you may need it later. If your AI is signed in to the Multicloud server with OAuth, your AI proposes a name and creates the organization for you with create_organization, after your yes. Use the console only if you use an API key, the tool fails, or you prefer it.",
     "in": [
      "Organization name",
      "Organization ID (short name)"
@@ -473,7 +473,7 @@ const STAGES = [
       "id": "claude-code",
       "label": "Claude Code",
       "d": "Run this in a terminal. Then, in Claude Code, run /mcp, select multicloud and sign in.",
-      "c": "claude mcp add --transport http --scope user multicloud https://mcp.multicloud.io/mcp"
+      "c": "claude mcp add --transport http --scope user --client-id multicloud-mcp-client --callback-port 33418 multicloud https://mcp.multicloud.io/mcp"
      },
      {
       "id": "claude-app",

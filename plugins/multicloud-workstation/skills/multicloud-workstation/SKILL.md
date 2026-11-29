@@ -124,13 +124,17 @@ On a Windows host shell:
 
 ## Step 2: Multicloud account (stage `multicloud-account`)
 
-Skip if the user already has one. The user registers at multicloud.io and verifies the email. The
-user creates the organization in the console (stage `multicloud-account`). Shortcut: if the AI is
-already connected to the MCP server with an OAuth sign-in and the user has no organization, offer
-the tool `create_organization(display_name)`: it creates an empty organization, and the user becomes its
-owner. Show the display name first and wait for a yes. The tool needs a verified email, allows 2 per
-user per day, and is not idempotent: never retry it blindly. An API key cannot call it, but a user
-on an API key already has an organization. Ask for the **organization ID** (the short name; it is not secret).
+Skip if the user already has one. The user registers at multicloud.io and verifies the email. Then the organization (stage `multicloud-account`):
+if the AI is connected to the MCP server with an OAuth sign-in and the user has no organization, you create it.
+The user has none only when an organization tool (for example `list_pools`) answers 403 with exactly
+"This sign-in belongs to no organization". Any other error does not prove it: ask the user.
+Propose a display name, wait for the user's yes, then call the tool `create_organization(display_name)`.
+It creates an empty organization, and the user becomes its owner. The next tool call sees it: the user
+does not reconnect. Never call the tool twice without reading the first answer. It needs a verified
+email, allows 2 per user per day, and is not idempotent. On an uncertain error, follow the `next_steps`
+of the tool. An API key cannot call it, but a user on an API key already has an organization.
+Fallback: the user creates the organization in the console (API key, tool error, or user preference).
+Ask for the **organization ID** (the short name; it is not secret).
 
 ## Step 3: Tools (stage `tools`)
 
@@ -170,7 +174,7 @@ an exit code 3 on those steps later means this sign-in is not the owner.
 
 Recommended, because the server provides the skills and the progress tools: connect the Multicloud MCP server (`https://mcp.multicloud.io/mcp`). It serves all
 Multicloud skills, so the user needs no plugin. Claude Code needs no restart; restart or reload Cursor, Copilot, Codex, Gemini CLI and Claude desktop if they do not show the tools. For Claude Code run
-`claude mcp add --transport http --scope user multicloud https://mcp.multicloud.io/mcp`, then the
+`claude mcp add --transport http --scope user --client-id multicloud-mcp-client --callback-port 33418 multicloud https://mcp.multicloud.io/mcp`, then the
 user signs in with `/mcp`. For Claude desktop or claude.ai, the user adds a custom connector with
 the same URL. If you run through this server already, this step is done.
 `mctl` can do the steps without it, but the user then loses the server skills and progress. Step `add-mcp-server` lists the setup for each AI
