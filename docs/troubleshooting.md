@@ -675,10 +675,13 @@ when the server is not connected, or when the sign-in is missing or expired.
    If it shows "needs authentication", select it and sign in with OAuth in the browser.
 2. Ask the agent to call the tool `get_skill` (for example `get_skill("multicloud-advisor")`). A
    client without skill support reads the skill this way. You need no restart.
-3. Last resort: install the plugin. For offline use, or a client that does not load skills from
-   the server, run `claude plugin marketplace add multicloud/skills && claude plugin install
-   multicloud-advisor@multicloud`, then restart Claude Code. If `marketplace add` fails, see the
-   next entry.
+3. Last resort: install the plugin. Use it for offline work, or for a client that does not load
+   skills from the server. Run this command, then restart Claude Code. If `marketplace add`
+   fails, see the next entry.
+
+   ```bash
+   claude plugin marketplace add multicloud/skills && claude plugin install multicloud-advisor@multicloud
+   ```
 
 ### `claude plugin marketplace add` fails with a git or SSH error
 

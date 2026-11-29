@@ -125,13 +125,12 @@ On a Windows host shell:
 ## Step 2: Multicloud account (stage `multicloud-account`)
 
 Skip if the user already has one. The user registers at multicloud.io and verifies the email. The
-user needs no organization before connecting the AI: recommend skipping the console step. If
-the user has no organization and signed in to the MCP server with OAuth, offer the tool
-`create_organization(display_name)`: it creates an empty organization, and the user becomes its
+user creates the organization in the console (stage `multicloud-account`). Shortcut: if the AI is
+already connected to the MCP server with an OAuth sign-in and the user has no organization, offer
+the tool `create_organization(display_name)`: it creates an empty organization, and the user becomes its
 owner. Show the display name first and wait for a yes. The tool needs a verified email, allows 2 per
 user per day, and is not idempotent: never retry it blindly. An API key cannot call it, but a user
-on an API key already has an organization. Without the tool, the user creates the organization in
-the console. Ask for the **organization ID** (the short name; it is not secret).
+on an API key already has an organization. Ask for the **organization ID** (the short name; it is not secret).
 
 ## Step 3: Tools (stage `tools`)
 
@@ -167,9 +166,9 @@ organization ID. Several organizations: ask which one, and add `--org <id>` to e
 command. Connecting a cloud account and allowing quota requests need the **organization owner**;
 an exit code 3 on those steps later means this sign-in is not the owner.
 
-## Step 5: Connect the AI (stage `connect-ai`, optional)
+## Step 5: Connect the AI (stage `connect-ai`, recommended)
 
-Recommended: connect the Multicloud MCP server (`https://mcp.multicloud.io/mcp`). It serves all
+Recommended, because the server provides the skills and the progress tools: connect the Multicloud MCP server (`https://mcp.multicloud.io/mcp`). It serves all
 Multicloud skills, so the user needs no plugin and no restart. For Claude Code run
 `claude mcp add --transport http --scope user multicloud https://mcp.multicloud.io/mcp`, then the
 user signs in with `/mcp`. For Claude desktop or claude.ai, the user adds a custom connector with

@@ -99,11 +99,11 @@ step starts, `waiting` when the user must act or time must pass, and `done` when
 note holds at most 200 characters and no secret. `get_onboarding_progress` needs the scope `org:read`, `mark_onboarding_step` needs `org:write`,
 or an SSO sign-in.
 
-If the tools are missing (an old server, or an API key without the scope), use the local ledger
-below as the record of progress, as before. Skip the progress panel step in that case too.
+If a call to `get_onboarding_progress` or `mark_onboarding_step` fails for any reason (a missing tool,
+a missing scope, a server error), use the local ledger below as the record of progress, as before. Skip the progress panel step in that case too.
 
 **The local ledger holds only local facts**: paths, the AWS profile, `connection_dir`, the
-kubeconfig, IDs and the answers of Step 2. With the server tools, do not copy step status into it.
+kubeconfig, IDs and the answers of Step 2. It also keeps a copy of each step status as an offline record. The server is the record when it is reachable.
 
 **Windows without WSL first.** On a Windows host shell where there is no WSL2 distro (any distro
 works; see the check in `multicloud-workstation`, Step 1; `wsl.exe -l -v` printing usage text
@@ -194,10 +194,9 @@ Write the answers to the ledger.
 **No organization yet.** Check with `mctl auth status` (an `Organizations:` line) or the tool
 `get_onboarding_progress()`. If the user has none and signed in with OAuth, offer the tool
 `create_organization(display_name)`. It creates an empty organization, and the user becomes its
-owner. Show the display name to the user and wait for a yes. Never retry the call without a check:
-it is not idempotent, it allows 2 per user per day, and it needs a verified email. An API key cannot
-call it. A user on an API key already has an organization. Do not send the user to the console to
-create one.
+owner. Show the display name to the user and wait for a yes. If the call returns an error, show the error to the user and do not retry blindly: it is not idempotent, it allows 2 per user per day, and it needs a verified email. An API key cannot
+call it. A user on an API key already has an organization. Without the tool, the user creates the
+organization in the console.
 
 ## Step 3: Check live state
 
