@@ -126,6 +126,8 @@ On a Windows host shell:
 
 Skip if the user already has one. The user registers at multicloud.io and verifies the email. Then the organization (stage `multicloud-account`):
 if the AI is connected to the MCP server with an OAuth sign-in and the user has no organization, you create it.
+The user has none only when an organization tool (for example `list_pools`) answers 403 with exactly
+"This sign-in belongs to no organization". Any other error does not prove it: ask the user.
 Propose a display name, wait for the user's yes, then call the tool `create_organization(display_name)`.
 It creates an empty organization, and the user becomes its owner. The next tool call sees it: the user
 does not reconnect. Never call the tool twice without reading the first answer. It needs a verified
