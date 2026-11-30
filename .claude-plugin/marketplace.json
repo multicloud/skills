@@ -44,6 +44,33 @@
       "strict": true
     },
     {
+      "name": "multicloud-connect-google-cloud",
+      "source": "./plugins/multicloud-connect-google-cloud",
+      "description": "Connect Google Cloud to Multicloud: your agent checks roles and organization policies first, runs mctl and OpenTofu/Terraform with your own Google login to create a new project, asks before it applies, and reports Ready or the exact blocker. It never sees your API key or the connect code.",
+      "category": "infrastructure",
+      "tags": [
+        "google-cloud",
+        "gcp",
+        "terraform",
+        "opentofu",
+        "onboarding"
+      ],
+      "strict": true
+    },
+    {
+      "name": "multicloud-connect-azure",
+      "source": "./plugins/multicloud-connect-azure",
+      "description": "Connect an Azure subscription to Multicloud: your agent checks roles, providers, locations and capacity first, runs mctl and OpenTofu/Terraform with your own Azure login, asks before it applies, and reports Ready or the exact blocker. It never sees your API key or the connect code.",
+      "category": "infrastructure",
+      "tags": [
+        "azure",
+        "terraform",
+        "opentofu",
+        "onboarding"
+      ],
+      "strict": true
+    },
+    {
       "name": "multicloud-quota",
       "source": "./plugins/multicloud-quota",
       "description": "Plan and request AWS quota increases for your Multicloud workloads: the agent asks what you want to run, reads limits, open requests and past denials, proposes an ordered list and files only what you approve.",

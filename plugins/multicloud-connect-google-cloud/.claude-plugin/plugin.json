@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "multicloud-connect-google-cloud",
+  "description": "Connect Google Cloud to Multicloud from your own machine: the agent checks your roles and organization policies first, then drives mctl and OpenTofu/Terraform with your own Google login to create a new project for Multicloud, asks you before it changes anything, and reports Ready or the exact blocker. No service account key; it never sees your Multicloud API key or the one-time connect code.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Multicloud",
+    "url": "https://multicloud.io"
+  },
+  "homepage": "https://multicloud.io",
+  "repository": "https://github.com/multicloud/skills",
+  "license": "Apache-2.0",
+  "keywords": [
+    "google-cloud",
+    "gcp",
+    "workload-identity-federation",
+    "terraform",
+    "opentofu",
+    "onboarding",
+    "multicloud"
+  ]
+}
