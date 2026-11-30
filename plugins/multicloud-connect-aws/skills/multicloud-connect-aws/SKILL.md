@@ -60,8 +60,8 @@ Multicloud connector.
 the connect code (`connect_token`; the AWS console `url` carries one too). Show it once, only to the
 person who connects the account, inside the command or link they use. Never write it into a file, a
 commit, a note, the ledger or the hand-back line, and never repeat it later. Each
-`get_cloud_account_connect_link` call makes a new code; the old one stops working. Rules 1, 3, 4, 5
-and 6 hold. No tool approves: a person opens the link or runs the Terraform with their own AWS
+`get_cloud_account_connect_link` call makes a new code; the old one stops working. Rules 1, 3, 4
+and 6 hold, and rule 5 holds for the Terraform case. No tool approves: a person opens the link or runs the Terraform with their own AWS
 sign-in.
 
 **Sign-in.** The writes need an organization owner signed in to the connector, or an API key with
@@ -71,7 +71,11 @@ from `create_organization`, or ask the user.
 
 1. **Find.** `list_cloud_accounts(slug)`. Use the cases of step 3: `verified` → go to item 5;
    `revoked` → stop and ask; an AWS row with status `pending` for the same account → reuse its `id`
-   (item 4). Never create a second row for the same account.
+   (item 4). Never create a second row for the same account. For a reused row, ask the person how
+   they connected before. Console link: a new link is enough. Terraform: they must use the folder
+   of that earlier apply (it holds `multicloud.tf` and `terraform.tfstate`), with a new code from
+   `get_cloud_account_connect_link(slug, <id>)`. A new empty folder creates a second role. Never
+   applied yet: a new folder is fine.
 2. **Ask** the step 3 questions: rule 6 (dedicated account), regions (default all), opt-in regions
    (default yes). The tools cannot record the quota-request choice: tell the user that an
    organization owner allows it later (`mctl cloud-account allow-quota-requests <n>`).

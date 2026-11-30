@@ -166,8 +166,10 @@ laptop", "my k3s cluster"), and write that answer to the ledger. Ask only what i
      with the pool. If the user declines, continue with the pool.
    - A user who only asks for a savings report: use `multicloud-advisor` directly.
    - Skipper or anything else: say it is not available in this flow yet, and stop.
-2. **Cloud.** AWS · Google Cloud · Azure. This flow covers AWS. For Google Cloud or Azure, point the
-   user to the customer guide (`mctl cloud-account create --cloud GCE|AZURE`) and stop.
+2. **Cloud.** AWS · Google Cloud · Azure. The full flow below covers AWS. For Google Cloud or Azure,
+   run only the connect step: skill `multicloud-connect-google-cloud` or `multicloud-connect-azure`
+   (its MCP path when you have no shell). Write its result line to the ledger. Then tell the user
+   that the next steps of this flow (quota, Extend, CI) cover AWS only today, and stop.
 3. **AWS account.** Brand new (only the root login) · Existing, I sign in with single sign-on ·
    Existing, I have an IAM user or access key · I do not know.
    Whatever the answer, first offer a **new dedicated sub-account** for the PoC

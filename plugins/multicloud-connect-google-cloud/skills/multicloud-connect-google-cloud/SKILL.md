@@ -70,8 +70,8 @@ user sets the key in their client, never in the chat (rule 1). `slug` is the org
 from `create_organization`, or ask the user.
 
 1. **Pre-checks by the person.** You cannot run `gcloud`. Give the person the commands of step 3
-   (billing account, parent), step 4 (roles) and, after item 3, step 6 (organization policies) to
-   run in their own terminal. They tell you the result; you give the fix from that step.
+   (billing account, parent) and step 4 (roles) to run in their own terminal. Step 6
+   (organization policies) needs `multicloud.tf`: it runs in item 4, after the person saved the file. They tell you the result; you give the fix from that step.
 2. **Find.** `list_cloud_accounts(slug)`. Use the cases of step 5: `verified` → go to item 5;
    `pending` GCE row that the user started → reuse its `id` and its folder; `revoked` → stop and
    ask.
@@ -81,7 +81,8 @@ from `create_organization`, or ask the user.
    project ID.
 4. **Connect** (Terraform only). The person saves `terraform` as `multicloud.tf` in a new folder
    and keeps that folder (rule 5). They replace the two `REPLACE-WITH-…` lines (step 5) with the
-   values of item 1. They sign in with `gcloud auth application-default login`. In that folder they
+   values of item 1. With an organization, they run the step 6 checks in that folder now, before
+   the plan. They sign in with `gcloud auth application-default login`. In that folder they
    run `export TF_VAR_multicloud_connect_token=<connect_token>`, `terraform init` (or `tofu`),
    `terraform plan`, and, after they read the plan (step 7 says what it creates),
    `terraform apply`. The apply errors of step 8 apply. A code that expired or was used (24 hours,
