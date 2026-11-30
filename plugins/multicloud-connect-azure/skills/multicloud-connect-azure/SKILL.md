@@ -213,9 +213,11 @@ for ns in Microsoft.Compute Microsoft.ManagedIdentity Microsoft.Network Microsof
 done
 ```
 
-`Registered` is OK. `NotRegistered` is not a blocker: the apply registers it. Registering needs the
-action `Microsoft.*/register/action`, which Owner and Contributor have (check a asks for one of
-them; User Access Administrator alone does not have it). Tell the user that the apply registers
+`Registered` is OK. `NotRegistered` is usually not a blocker: the apply registers it. Registering needs
+the action `Microsoft.*/register/action`. Owner and Contributor normally have it (check a asks for
+one of them; User Access Administrator alone does not). A custom role, an Azure Policy or a deny
+assignment can still block it: then the apply fails with `MissingSubscriptionRegistration`
+(step 7). Tell the user that the apply registers
 those namespaces, and that Terraform never unregisters them.
 The apply needs all four. Verify checks only Compute, Network and Quota (the `provider:` rows in
 step 7): `Microsoft.ManagedIdentity` matters only to the apply, which creates the identity. A
