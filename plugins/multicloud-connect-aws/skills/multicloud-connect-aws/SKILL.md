@@ -360,11 +360,12 @@ A `destroy` before step 1 can leave machines running and billed that Multicloud 
 End with one line, so an onboarding flow can continue (IDs and states only):
 
 ```text
-MULTICLOUD-RESULT skill=multicloud-connect-aws status=<done|waiting|blocked|failed> cloud_account_id=<n> aws_account_id=<id> connection_dir=<absolute path> quota_low=<none|comma-separated quota LOW lines> quota_requests_allowed=<yes|no>
+MULTICLOUD-RESULT skill=multicloud-connect-aws status=<done|waiting|blocked|failed> cloud_account_id=<n> aws_account_id=<id> connection_dir=<absolute path> quota_low=<none|comma-separated quota LOW lines> quota_requests_allowed=<yes|no> [who=<owner|aws-admin|multicloud-contact|user>]
 ```
 
 `waiting`: still pending, or regions ENABLING. `blocked`: `who=owner` (exit 3), `who=aws-admin` (an
-SCP blocks), `who=multicloud-contact` (`ACCOUNT_HELD`).
+SCP blocks), `who=multicloud-contact` (`ACCOUNT_HELD`), `who=user` (rule 6 without approval). Add `who=` only
+with `status=blocked`.
 
 The file `flows/connect.json` next to this file holds the same connection as steps for a person who
 works without an agent (the printed PoC page). You follow this file, not the flow file.
