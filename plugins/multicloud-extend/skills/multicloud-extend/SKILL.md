@@ -14,7 +14,8 @@ next to this file; the vLLM manifest is `assets/vllm-gpu.yaml`. Use the commands
 
 You need (ask the user, or take it from the onboarding ledger):
 - a **connected, verified AWS cloud account**: its cloud-account ID (`mctl cloud-account list`,
-  first column; it is not the 12-digit AWS account ID). None: use skill `multicloud-connect-aws`.
+  first column, or the `id` from the MCP tool `list_cloud_accounts(slug)`; it is not the 12-digit
+  AWS account ID). None: use skill `multicloud-connect-aws`.
 - the **region** of the pool (one of the account's regions).
 - the **profile**: `gpu-llm` (one LLM on one GPU) or `cpu-burst`.
 - for `gpu-llm`: on-demand G and VT vCPU quota of 4 or more in that region. Unknown or lower: use

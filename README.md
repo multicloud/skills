@@ -58,6 +58,8 @@ yourself, including the one that watching the pod's egress cannot tell you.
 |---|---|---|
 | `multicloud-advisor` | Available | Installs the Advisor and connects your agent to it |
 | `multicloud-connect-aws` | Available | Connects your AWS account to Multicloud through `mctl`, and checks it is ready |
+| `multicloud-connect-google-cloud` | Available | Checks your Google Cloud roles and organization policies, creates a new project for Multicloud through `mctl`, and checks it is ready |
+| `multicloud-connect-azure` | Available | Checks your Azure roles, resource providers, locations and capacity, connects your subscription through `mctl`, and checks it is ready |
 | `multicloud-quota` | Available | Plans AWS quota increases with you (what to run, which regions, which order) and files the ones you approve, or gives you the commands to file them yourself |
 | `multicloud-onboarding` | Available | Starts here: asks which door and which situation, runs the skills below in order, and keeps a resume ledger |
 | `multicloud-workstation` | Available | Prepares your computer: WSL2 on Windows, `mctl`, AWS CLI, OpenTofu, kubectl, helm, and the Multicloud sign-in |
@@ -86,7 +88,7 @@ Use this for offline work, or for a client that does not load skills from the se
 
 ```bash
 claude plugin marketplace add multicloud/skills
-for p in onboarding workstation aws-account-setup connect-aws quota extend troubleshoot ci-pool progress; do
+for p in onboarding workstation aws-account-setup connect-aws connect-google-cloud connect-azure quota extend troubleshoot ci-pool progress; do
   claude plugin install multicloud-$p@multicloud
 done
 ```
@@ -178,10 +180,10 @@ Each plugin carries its own `LICENSE` file:
 | `multicloud-advisor` | Proprietary, see [LICENSE](LICENSE) |
 | `multicloud-connect-aws` | Apache-2.0, see [plugins/multicloud-connect-aws/LICENSE](plugins/multicloud-connect-aws/LICENSE) |
 | `multicloud-quota` | Apache-2.0, see [plugins/multicloud-quota/LICENSE](plugins/multicloud-quota/LICENSE) |
-| `multicloud-onboarding`, `multicloud-workstation`, `multicloud-aws-account-setup`, `multicloud-extend`, `multicloud-troubleshoot`, `multicloud-ci-pool` | Apache-2.0, see the `LICENSE` file in each plugin folder |
+| `multicloud-connect-google-cloud`, `multicloud-connect-azure`, `multicloud-onboarding`, `multicloud-workstation`, `multicloud-aws-account-setup`, `multicloud-extend`, `multicloud-troubleshoot`, `multicloud-ci-pool` | Apache-2.0, see the `LICENSE` file in each plugin folder |
 
 Everything else in this repository is proprietary ([LICENSE](LICENSE)). It is **public so you can
 read it before you run it**, not open source. You are licensed to run these Materials against
 infrastructure you own or administer; redistribution and derivative works are not permitted.
 Anything the Materials produce on your machine, including the audit log, is yours. The Apache-2.0
-license of `multicloud-connect-aws` grants no right to the Multicloud name or marks.
+license of `multicloud-connect-aws`, `multicloud-connect-google-cloud` and `multicloud-connect-azure` grants no right to the Multicloud name or marks.

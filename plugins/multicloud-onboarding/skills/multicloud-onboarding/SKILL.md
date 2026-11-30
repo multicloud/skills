@@ -24,6 +24,8 @@ serves every skill named below (`skills/list` and `skills/get`, the resource
    login` signs in through the browser, and the MCP server signs in with OAuth in the browser. Prefer
    OAuth sign-in over an API key. An API key is only the fallback for an AI tool that cannot sign in
    with OAuth. The user configures it themselves.
+   One exception: on the MCP path of a connect skill, the tool answer holds the connect code. Show
+   it once, only to the person who runs the Terraform, as that skill's code rule says.
 2. **Browser.** You may guide the AWS console and multicloud.io, and drive the browser if you have
    browser tools. Stop before any page that shows a secret once (AWS "Create access key", the
    multicloud.io new API key): the user does that page alone. Never type into a password or MFA
@@ -164,8 +166,10 @@ laptop", "my k3s cluster"), and write that answer to the ledger. Ask only what i
      with the pool. If the user declines, continue with the pool.
    - A user who only asks for a savings report: use `multicloud-advisor` directly.
    - Skipper or anything else: say it is not available in this flow yet, and stop.
-2. **Cloud.** AWS · Google Cloud · Azure. This flow covers AWS. For Google Cloud or Azure, point the
-   user to the customer guide (`mctl cloud-account create --cloud GCE|AZURE`) and stop.
+2. **Cloud.** AWS · Google Cloud · Azure. The full flow below covers AWS. For Google Cloud or Azure,
+   run only the connect step: skill `multicloud-connect-google-cloud` or `multicloud-connect-azure`
+   (its MCP path when you have no shell). Write its result line to the ledger. Then tell the user
+   that the next steps of this flow (quota, Extend, CI) cover AWS only today, and stop.
 3. **AWS account.** Brand new (only the root login) · Existing, I sign in with single sign-on ·
    Existing, I have an IAM user or access key · I do not know.
    Whatever the answer, first offer a **new dedicated sub-account** for the PoC
@@ -240,6 +244,17 @@ ledger: skip connect-aws and aws-account-setup, and learn `quota_low` from
 `mctl cloud-account verify <cloud_account_id>` (it reads the quotas and files nothing). In that
 case `multicloud-workstation` needs only `mctl` for CI, and `mctl`, `kubectl`, `helm`, `jq` for
 Extend; `aws` and `tofu` only for a step that uses them.
+
+**An agent with no shell (MCP only).** When you cannot run commands on the user's machine and the
+Multicloud MCP server lists `list_cloud_accounts`, run the connect step with the cloud-account
+tools: follow the **MCP path** section of the connect skill for the user's cloud
+(`multicloud-connect-aws`, `multicloud-connect-google-cloud` or `multicloud-connect-azure`). In
+Step 3, read the live state with `list_cloud_accounts(slug)` instead of `mctl cloud-account list`.
+On this path a person still runs the Terraform, or opens the AWS console link, with their own cloud
+sign-in, and the connect code goes only into `TF_VAR_multicloud_connect_token` (the code rule of
+the connect skill's MCP path). The steps that need a shell (`kubectl`, `helm`, `mctl`) cannot run on
+this path: give the user the commands, or tell them that a coding agent with a shell does those
+steps.
 
 Pass each skill what it needs from earlier results: `run_prefix`, `aws_profile`, `aws_account_id`,
 the region, `cloud_account_id`, `connection_dir`, the profile, the GitHub organization.

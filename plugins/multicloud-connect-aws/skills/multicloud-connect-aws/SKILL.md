@@ -1,6 +1,6 @@
 ---
 name: multicloud-connect-aws
-description: Use when someone wants to connect an AWS account to Multicloud, give Multicloud access to their AWS account, onboard AWS onto Multicloud, check whether a connected AWS account is ready, or fix "missing permissions" on a Multicloud cloud account. Drives the mctl CLI and OpenTofu/Terraform on the user's machine.
+description: Use when someone wants to connect an AWS account to Multicloud, give Multicloud access to their AWS account, onboard AWS onto Multicloud, check whether a connected AWS account is ready, or fix "missing permissions" on a Multicloud cloud account. Drives the mctl CLI and OpenTofu/Terraform on the user's machine, or the Multicloud MCP cloud-account tools when the agent has no shell.
 ---
 
 # Connect an AWS account to Multicloud
@@ -26,6 +26,7 @@ missing permissions.
    `aws configure export-credentials`, `aws configure get aws_secret_access_key` (or
    `aws_session_token`) or `aws sts get-session-token`. The user types AWS keys into
    `aws configure` themselves.
+   On the **MCP path** (no shell, below) the tools return the code: follow the code rule there.
 3. **Ask before every apply.** Show what the plan creates, ask one yes/no question, and run
    `apply --yes` only after a clear yes. A yes covers one apply.
 4. **One connection per AWS account.** Run `mctl cloud-account list` before `create`. If the
@@ -46,6 +47,77 @@ missing permissions.
    work: it counts as new. Record the answer in the ledger as `aws_account_choice=new|existing`
    and `aws_existing_approved=yes` only on an explicit yes. A "yes" to another question is not an
    approval. No approval: stop with `status=blocked who=user`.
+
+## MCP path (an agent with no shell)
+
+Use this path only when you cannot run commands on the user's machine (for example a chat client
+that has the Multicloud MCP server and no shell), or when the user asks for it. With a shell, use
+`mctl` (step 1 onward): there the connect code never shows. If the server does not list
+`list_cloud_accounts`, this path is not available: use `mctl`, or ask the user to update the
+Multicloud connector.
+
+**The code rule on this path.** `create_cloud_account` and `get_cloud_account_connect_link` return
+the connect code (`connect_token`; the AWS console `url` carries one too). Show it once, only to the
+person who connects the account, inside the command or link they use. Never write it into a file, a
+commit, a note, the ledger or the hand-back line, and never repeat it later. Each
+`get_cloud_account_connect_link` call makes a new code; the old one stops working. Rules 1, 3, 4
+and 6 hold, and rule 5 holds for the Terraform case. No tool approves: a person opens the link or runs the Terraform with their own AWS
+sign-in.
+
+**Sign-in.** The writes need an organization owner signed in to the connector, or an API key with
+the **Infrastructure** (`infra`) scope; `org:read` reads only. A 403 names the missing scope. The
+user sets the key in their client, never in the chat (rule 1). `slug` is the organization slug:
+from `create_organization`, or ask the user.
+
+1. **Find.** `list_cloud_accounts(slug)`. Use the cases of step 3: `verified` → go to item 5;
+   `revoked` → stop and ask; an AWS row with status `pending` for the same account → reuse its `id`
+   (item 4). Never create a second row for the same account. For a reused row, ask the person how
+   they connected before. Console link: a new link is enough. Terraform: they must use the folder
+   of that earlier apply (it holds `multicloud.tf` and `terraform.tfstate`), with a new code from
+   `get_cloud_account_connect_link(slug, <id>)`. A new empty folder creates a second role. Never
+   applied yet: a new folder is fine.
+2. **Ask** the step 3 questions: rule 6 (dedicated account), regions (default all), opt-in regions
+   (default yes). The tools cannot record the quota-request choice: tell the user that an
+   organization owner allows it later (`mctl cloud-account allow-quota-requests <n>`).
+3. **Create.** `create_cloud_account(slug, cloud="AWS", expected_native_id="<12-digit id>",
+   regions=[...] or omit, enable_opt_in_regions=true|false)`. Note `account.id`. A new AWS account
+   (path A): `new_account_email="<email>"` instead of `expected_native_id`; ask the user to type the
+   email twice and compare.
+4. **Connect.** One of these:
+   - **Console link** (an account the user has; no Terraform):
+     `get_cloud_account_connect_link(slug, <id>, method="quick_connect")` (the default method is
+     `terraform`). It replaces the code from item 3. Give `url` to the person (valid 30 minutes). They
+     sign in to the correct AWS account, read what the stack creates (the role
+     `MulticloudProvisioner-<suffix>` and its policy), tick the IAM acknowledgement and create the
+     stack. They tell you when it shows `CREATE_COMPLETE`. An answer with
+     `quick_connect_unavailable` fell back to Terraform: use the next case.
+   - **Terraform**: `terraform` and `connect_token` from item 3 (24 hours, single use). The person
+     saves `terraform` as `multicloud.tf` in a new folder and keeps that folder (rule 5). In that
+     folder they run `export TF_VAR_multicloud_connect_token=<connect_token>`, `terraform init`,
+     `terraform plan`, and, after they read the plan, `terraform apply` with their own AWS sign-in
+     and `AWS_REGION` set. A code that expired or was used: call
+     `get_cloud_account_connect_link(slug, <id>, method="terraform")`.
+   - **Path A** (new account): Terraform only, never the console link. The person also saves
+     `tfvars` as `multicloud.auto.tfvars` and signs in with the AWS **management** account. Stage 1:
+     `terraform apply -target=module.multicloud_account` (several minutes). Stage 2:
+     `terraform apply`. Before a rerun of stage 1 they run `terraform state list` and look for
+     `module.multicloud_account`: a rerun without it creates a second AWS account.
+5. **Verify.** `verify_cloud_account(slug, <id>)`.
+   - Status `verified`: **Ready**. Show the `quota` and `opt_in_regions` steps of the answer.
+   - Status `pending`: wait about a minute and verify again, up to 30 minutes in total; then report
+     `waiting`.
+   - Error 422 `VERIFY_FAILED`: show `code`, `message` and `details` (`missing`, `reason`)
+     unchanged. Find the matching row in the step 5 table by meaning, and give its fix to the
+     person. Then verify again. `CONNECT_TOKEN_GONE`: a new code with item 4.
+   - `ACCOUNT_NOT_DEDICATED`, or `approval_required` in `details`: no tool accepts it. The
+     organization owner signs in and runs `mctl cloud-account accept-shared-account <n>`.
+
+**Disconnect** has no MCP tool. The organization owner disconnects first (**Disconnect** below, or
+the console). Then the person deletes the CloudFormation stack (console path) or runs
+`TF_VAR_multicloud_connect_token=unused terraform destroy` in the folder (Terraform path).
+
+Hand-back line on this path: `connection_dir=none` for the console link, and
+`quota_requests_allowed=no` until an owner allows it.
 
 ## Step 1: Check the tools
 
