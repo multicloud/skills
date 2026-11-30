@@ -378,9 +378,11 @@ A `destroy` before step 1 can leave Multicloud's records pointing at a deleted p
 End with one line, so an onboarding flow can continue (IDs and states only):
 
 ```text
-MULTICLOUD-RESULT skill=multicloud-connect-google-cloud status=<done|waiting|blocked|failed> cloud_account_id=<n> gcp_project_id=<id> connection_dir=<absolute path>
+MULTICLOUD-RESULT skill=multicloud-connect-google-cloud status=<done|waiting|blocked|failed> cloud_account_id=<n> gcp_project_id=<id> connection_dir=<absolute path> [who=<owner|gcp-admin|multicloud-contact>]
 ```
 
 `waiting`: still pending. `blocked`: `who=owner` (exit 3 or `PROJECT_NOT_DEDICATED`),
 `who=gcp-admin` (a role or an organization policy), `who=multicloud-contact` (a Multicloud
-problem).
+problem). Add `who=` only with `status=blocked`. The line has no quota fields on purpose:
+Multicloud files no Google Cloud quota request (`create` refuses
+`--allow-quota-requests` for GCE).

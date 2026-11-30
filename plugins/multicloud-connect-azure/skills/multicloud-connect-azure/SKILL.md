@@ -213,9 +213,13 @@ for ns in Microsoft.Compute Microsoft.ManagedIdentity Microsoft.Network Microsof
 done
 ```
 
-`Registered` is OK. `NotRegistered` is not a blocker: the apply registers it (the role of check a
-allows that). Tell the user that the apply registers those namespaces, and that Terraform never
-unregisters them.
+`Registered` is OK. `NotRegistered` is not a blocker: the apply registers it. Registering needs the
+action `Microsoft.*/register/action`, which Owner and Contributor have (check a asks for one of
+them; User Access Administrator alone does not have it). Tell the user that the apply registers
+those namespaces, and that Terraform never unregisters them.
+The apply needs all four. Verify checks only Compute, Network and Quota (the `provider:` rows in
+step 7): `Microsoft.ManagedIdentity` matters only to the apply, which creates the identity. A
+missing registration there shows as an apply error (`MissingSubscriptionRegistration`, step 7).
 
 **d. Locations and capacity.** Two values to choose:
 
@@ -399,9 +403,9 @@ A `destroy` before step 1 can leave machines running and billed that Multicloud 
 End with one line, so an onboarding flow can continue (IDs and states only):
 
 ```text
-MULTICLOUD-RESULT skill=multicloud-connect-azure status=<done|waiting|blocked|failed> cloud_account_id=<n> azure_subscription_id=<id> connection_dir=<absolute path> quota_low=<none|comma-separated quota LOW lines> quota_requests_allowed=<yes|no>
+MULTICLOUD-RESULT skill=multicloud-connect-azure status=<done|waiting|blocked|failed> cloud_account_id=<n> azure_subscription_id=<id> connection_dir=<absolute path> quota_low=<none|comma-separated quota LOW lines> quota_requests_allowed=<yes|no> [who=<owner|azure-admin|user|multicloud-contact>]
 ```
 
 `waiting`: still pending. `blocked`: `who=owner` (exit 3 or `SUBSCRIPTION_NOT_DEDICATED`),
 `who=azure-admin` (a role, a policy or a provider), `who=user` (rule 6 without approval),
-`who=multicloud-contact` (a Multicloud problem).
+`who=multicloud-contact` (a Multicloud problem). Add `who=` only with `status=blocked`.
