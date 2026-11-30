@@ -81,7 +81,8 @@ from `create_organization`, or ask the user.
    email twice and compare.
 4. **Connect.** One of these:
    - **Console link** (an account the user has; no Terraform):
-     `get_cloud_account_connect_link(slug, <id>)`. Give `url` to the person (valid 30 minutes). They
+     `get_cloud_account_connect_link(slug, <id>, method="quick_connect")` (the default method is
+     `terraform`). It replaces the code from item 3. Give `url` to the person (valid 30 minutes). They
      sign in to the correct AWS account, read what the stack creates (the role
      `MulticloudProvisioner-<suffix>` and its policy), tick the IAM acknowledgement and create the
      stack. They tell you when it shows `CREATE_COMPLETE`. An answer with
