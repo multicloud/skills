@@ -15,6 +15,13 @@ Most Azure problems (a missing role, a location that takes no new customers, a n
 with almost no capacity) show only after a failed apply or an empty pool. This skill checks them
 before the apply (step 4).
 
+**MCP server (recommended, optional).** If the Multicloud MCP server is not connected to this AI,
+offer it once before you start. It serves every Multicloud skill and the onboarding progress tools,
+and it signs in through the browser with no key. For Claude Code, run (after a yes)
+`claude mcp add --transport http --scope user --client-id multicloud-mcp-client --callback-port 33418 multicloud https://mcp.multicloud.io/mcp`;
+the user then signs in with `/mcp`. For any other AI tool, give the entry from skill
+`multicloud-workstation`, Step 5. If the user declines, continue: this skill works with `mctl` alone.
+
 ## Rules that do not bend
 
 1. **Never handle the API key.** Do not ask for it, do not accept it in chat, do not put it in a
