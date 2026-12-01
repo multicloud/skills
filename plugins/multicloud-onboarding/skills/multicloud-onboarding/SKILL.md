@@ -311,9 +311,9 @@ ledger.
 |---|---|
 | `multicloud-workstation` | `multicloud-workstation--v0.1.0` |
 | `multicloud-aws-account-setup` | `multicloud-aws-account-setup--v0.1.0` |
-| `multicloud-connect-aws` | `multicloud-connect-aws--v0.3.3` |
-| `multicloud-connect-google-cloud` | `multicloud-connect-google-cloud--v0.1.1` |
-| `multicloud-connect-azure` | `multicloud-connect-azure--v0.1.1` |
+| `multicloud-connect-aws` | `multicloud-connect-aws--v0.3.4` |
+| `multicloud-connect-google-cloud` | `multicloud-connect-google-cloud--v0.1.2` |
+| `multicloud-connect-azure` | `multicloud-connect-azure--v0.1.2` |
 | `multicloud-quota` | `multicloud-quota--v0.2.0` |
 | `multicloud-extend` | `multicloud-extend--v0.2.2` |
 | `multicloud-ci-pool` | `multicloud-ci-pool--v0.1.0` |

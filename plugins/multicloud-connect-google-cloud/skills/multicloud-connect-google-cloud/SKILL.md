@@ -14,6 +14,14 @@ login. The result is one line: **Ready**, or the exact blocker and its fix.
 Most Google Cloud problems (a missing role, an organization policy) show only after a failed apply.
 This skill checks them before the apply (step 4 and step 6).
 
+**MCP server (recommended, optional).** If the Multicloud MCP server is not connected to this AI,
+offer it once before you start. It serves every Multicloud skill and the onboarding progress tools,
+and it signs in through the browser with no key. For Claude Code, run (after a yes)
+`claude mcp add --transport http --scope user --client-id multicloud-mcp-client --callback-port 33418 multicloud https://mcp.multicloud.io/mcp`;
+the user then signs in with `/mcp`. For any other AI tool, give the entry from skill
+`multicloud-workstation`, Step 5. If the user declines, continue: this skill works with `mctl` alone.
+The server does not change the path: with a shell, still use `mctl`, not the MCP path.
+
 ## Rules that do not bend
 
 1. **Never handle the API key.** Do not ask for it, do not accept it in chat, do not put it in a
