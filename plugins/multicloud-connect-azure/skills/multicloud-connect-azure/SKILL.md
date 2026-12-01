@@ -21,6 +21,7 @@ and it signs in through the browser with no key. For Claude Code, run (after a y
 `claude mcp add --transport http --scope user --client-id multicloud-mcp-client --callback-port 33418 multicloud https://mcp.multicloud.io/mcp`;
 the user then signs in with `/mcp`. For any other AI tool, give the entry from skill
 `multicloud-workstation`, Step 5. If the user declines, continue: this skill works with `mctl` alone.
+The server does not change the path: with a shell, still use `mctl`, not the MCP path.
 
 ## Rules that do not bend
 
