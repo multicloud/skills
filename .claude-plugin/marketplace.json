@@ -170,6 +170,19 @@
       "strict": true
     },
     {
+      "name": "multicloud-guide",
+      "source": "./plugins/multicloud-guide",
+      "description": "Follow any Multicloud guide with your agent: it finds the guide, checks the prerequisites, runs the steps that have a safe MCP tool after you confirm the exact call, and gives you the exact command for every other step.",
+      "category": "infrastructure",
+      "tags": [
+        "docs",
+        "guide",
+        "how-to",
+        "mcp"
+      ],
+      "strict": true
+    },
+    {
       "name": "multicloud-progress",
       "source": "./plugins/multicloud-progress",
       "description": "A panel on the right of Claude Code that shows your Multicloud onboarding steps, with each step checked off as it finishes. Optional: the onboarding skills work without it.",
