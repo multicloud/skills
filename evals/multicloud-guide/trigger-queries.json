@@ -1,0 +1,21 @@
+[
+ {"skill": "multicloud-guide", "query": "how do I turn on Knative in my Multicloud pool?"},
+ {"skill": "multicloud-guide", "query": "help me publish my hello service on a public hostname in Multicloud"},
+ {"skill": "multicloud-guide", "query": "how do I add an extra hostname to my Multicloud pool?"},
+ {"skill": "multicloud-guide", "query": "I want to scale to zero services on Multicloud, how do I set that up?"},
+ {"skill": "multicloud-guide", "query": "help me turn on the cpu-units mode for my Multicloud pool"},
+ {"skill": "multicloud-guide", "query": "how do I set up ingress for my Multicloud Kubernetes pool?"},
+ {"skill": "multicloud-guide", "query": "how do I use a custom domain with Multicloud?"},
+ {"skill": "multicloud-guide", "query": "Multicloud: how do I create a Kubernetes pool and wake it?"},
+ {"skill": "multicloud-guide", "query": "walk me through peering two Multicloud pools"},
+ {"skill": "multicloud-guide", "query": "what is the way to turn off Knative in Multicloud?"},
+ {"skill": "multicloud-onboarding", "query": "Onboard me to Multicloud, I have nothing yet."},
+ {"skill": "multicloud-connect-aws", "query": "connect my AWS account to Multicloud"},
+ {"skill": "multicloud-quota", "query": "I need more GPU quota for my Multicloud pool"},
+ {"skill": "multicloud-extend", "query": "set up Multicloud Extend on my on-prem cluster"},
+ {"skill": "multicloud-ci-pool", "query": "run GitHub Actions on a Multicloud CI pool"},
+ {"skill": "multicloud-workstation", "query": "install mctl on my laptop and sign in"},
+ {"skill": "none", "query": "how do I turn on Knative in my EKS cluster without Multicloud?"},
+ {"skill": "none", "query": "write a Dockerfile for my Go service"},
+ {"skill": "none", "query": "how do I publish a service on Kubernetes with nginx ingress?"}
+]
