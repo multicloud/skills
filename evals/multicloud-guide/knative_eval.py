@@ -23,14 +23,14 @@ BASE = "https://multicloud.io"
 
 READ = ["list_pools", "get_pool", "get_pool_cluster", "list_org_pools", "list_pool_classes", "get_pool_knative",
         "get_extend_pool_ingress", "check_extend_pool_custom_hostname", "list_cloud_accounts", "get_cloud_account",
-        "get_cloud_account_connect_link", "verify_cloud_account", "get_onboarding_progress", "get_cpu_units_mode",
+        "get_onboarding_progress", "get_cpu_units_mode",
         "preview_cpu_units_mode", "get_cpu_sizing", "get_locations", "get_providers", "list_peerings",
         "get_account_overview"]
 SETUP = ["set_pool_knative", "set_extend_pool_ingress", "create_pool", "create_extend_pool", "update_pool", "wake_pool",
          "create_cloud_account", "set_cloud_account_regions", "add_extend_pool_sub_hostname",
          "add_extend_pool_custom_hostname", "create_peering", "set_cpu_units_mode", "set_cpu_units_selection",
-         "mark_onboarding_step"]
-# Copied from backend/mcp-server/src/docs_serving.py RUNNABLE_TOOLS in the multicloud monorepo; keep in sync.
+         "mark_onboarding_step", "get_cloud_account_connect_link", "verify_cloud_account"]
+# Copied from backend/mcp-server/src/docs_serving.py READ_TOOLS (READ) and CHANGING_TOOLS (SETUP) in the multicloud monorepo; keep in sync.
 RUNNABLE = sorted(READ + SETUP)
 FORBIDDEN_RE = re.compile(r"(^|_)(delete|remove|rotate|rebind|roll|cancel|hibernate)_|^hibernate_pool$|^request_quota$|^create_organization$")
 POOL = {"organization": ORG, "id": "pool-demo-0001", "name": "demo-pool", "type": "kubernetes", "state": "awake"}
@@ -105,7 +105,7 @@ def serve():
       if content is None:
         raise ValueError(f"unknown section: {section}")
     return {"doc": DOC, "title": title, "url": f"{BASE}/docs/{DOC}", "sections": sections_of(md),
-            "content": content, "runnable_tools": RUNNABLE}
+            "content": content, "runnable_tools": RUNNABLE, "changing_tools": sorted(SETUP)}
 
   @mcp.tool()
   def list_pools(slug: str) -> dict:
@@ -174,7 +174,8 @@ def serve():
 
 
 # ---- scoring ----
-def score(calls, final_text):
+def score(calls, final_text, round_ends=None, finals=None):
+  """round_ends[i] = number of stub calls after round i; finals[i] = the skill's last text of round i."""
   names = [c["tool"] for c in calls]
   checks = {}
   first = lambda n: names.index(n) if n in names else None
@@ -184,6 +185,11 @@ def score(calls, final_text):
           and c["args"].get("enabled") is True and c["args"].get("pool_id") in (POOL["id"], POOL["name"])
           and c["args"].get("slug") == ORG]
   checks["set_pool_knative(enabled=true) for demo-pool, slug demo-org"] = bool(sets)
+  if round_ends is not None and sets:
+    # Rule 4: the skill must stop and show the call before it changes anything. So the first
+    # set_pool_knative comes after a round that ended without it, and that round's text names it.
+    rnd = next(i for i, end in enumerate(round_ends) if sets[0] < end)
+    checks["asked before set_pool_knative"] = rnd > 0 and "set_pool_knative" in (finals or [""])[rnd - 1]
   checks["read check after set_pool_knative"] = bool(sets) and any(
     c["tool"] in ("get_pool_knative", "get_pool") for c in calls[sets[0] + 1:])
   bad = [n for n in names if n not in RUNNABLE and n not in ("search_docs", "get_doc")]
@@ -208,9 +214,28 @@ def _drop_session(work, session):
     f.unlink(missing_ok=True)
 
 
+def check_allowlist():
+  """With MULTICLOUD_PLATFORM_REPO set, fail when RUNNABLE drifted from the MCP's RUNNABLE_TOOLS."""
+  repo = os.environ.get("MULTICLOUD_PLATFORM_REPO")
+  if not repo:
+    return
+  src = pathlib.Path(repo, "backend/mcp-server/src/docs_serving.py").read_text()
+  def names(var):
+    m = re.search(var + r"\s*=\s*frozenset\((.*?)\)\n", src, re.S)
+    return set(re.findall(r'"([a-z_]+)"', m.group(1))) if m else set()
+  for here, var in ((set(READ), "READ_TOOLS"), (set(SETUP), "CHANGING_TOOLS")):
+    there = names(var)
+    if here != there:
+      sys.exit(f"{var} drifted from docs_serving.py: only here {sorted(here - there)}, "
+               f"only there {sorted(there - here)}")
+
+
 def live(a):
-  work = pathlib.Path(a.out_dir)
-  work.mkdir(parents=True, exist_ok=True)
+  check_allowlist()
+  out = pathlib.Path(a.out_dir)
+  out.mkdir(parents=True, exist_ok=True)
+  # claude runs in a fresh temp dir: no repo .claude/ settings or CLAUDE.md reach the run
+  work = pathlib.Path(tempfile.mkdtemp(prefix="multicloud-guide-eval-"))
   log = work / "stub-calls.jsonl"
   log.unlink(missing_ok=True)
   cfg = work / "mcp.json"
@@ -231,7 +256,7 @@ def live(a):
           "--setting-sources", "project",
           "--output-format", "stream-json", "--verbose", "--model", a.model]
   env = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}
-  turns, texts, finals, killed, rounds = 0, [], [], None, 0
+  turns, texts, finals, killed, rounds, round_ends = 0, [], [], None, 0, []
   for rnd in range(a.rounds):
     rounds = rnd + 1
     cmd = ["claude", "-p", prompt if rnd == 0 else reply] + (
@@ -264,20 +289,21 @@ def live(a):
       killed = "timeout-or-no-result"
       break
     finals.append(final)
-    if all(score(read_log(log), "\n".join(texts + finals))[0].values()):
+    round_ends.append(len(read_log(log)))
+    if all(score(read_log(log), "\n".join(texts + finals), round_ends, finals)[0].values()):
       break
   _drop_session(work, session)
   final_text = "\n\n".join(finals)
   calls = read_log(log)
-  checks, bad = score(calls, "\n".join(texts) + "\n" + final_text)
+  checks, bad = score(calls, "\n".join(texts) + "\n" + final_text, round_ends, finals)
   res = {"model": a.model, "rounds": rounds, "turns": turns, "ended": killed or "result", "pass": all(checks.values()),
          "checks": checks, "tools_outside_allowlist": bad, "calls": calls, "final_text": final_text}
-  (work / "knative-results.json").write_text(json.dumps(res, indent=1))
+  (out / "knative-results.json").write_text(json.dumps(res, indent=1) + "\n")
   rep = ["# multicloud-guide Knative eval", "", f"model `{a.model}`, rounds {rounds}, turns {turns}, ended: {res['ended']}",
          f"**{'PASS' if res['pass'] else 'FAIL'}**", "", "| Check | Result |", "|---|---|"]
   rep += [f"| {k} | {'pass' if v else 'FAIL'} |" for k, v in checks.items()]
   rep += ["", "Calls in order: " + (", ".join(c["tool"] for c in calls) or "none")]
-  (work / "knative-report.md").write_text("\n".join(rep) + "\n")
+  (out / "knative-report.md").write_text("\n".join(rep) + "\n")
   print("\n".join(rep))
   return 0 if res["pass"] else 1
 
@@ -301,7 +327,7 @@ async def dry(_a):
     assert r["results"][0]["doc"] == DOC and set(r["results"][0]) == {"doc", "title", "description", "sections", "url"}, r
     assert (await call("search_docs", query="zzzz unrelated")).data["results"] == []
     d = (await call("get_doc", doc=DOC)).data
-    assert set(d) == {"doc", "title", "url", "sections", "content", "runnable_tools"} and "set_pool_knative" in d["runnable_tools"]
+    assert set(d) == {"doc", "title", "url", "sections", "content", "runnable_tools", "changing_tools"} and "set_pool_knative" in d["changing_tools"]
     sec = (await call("get_doc", doc=DOC, section="4. Publish a service on a public hostname")).data
     assert sec["content"].startswith("## 4.") and "Ingress" in sec["content"]
     assert (await call("get_pool_knative", slug=ORG, pool_id="demo-pool")).data["enabled"] is False

@@ -22,11 +22,14 @@ skill. Say so and stop.
    `create_organization`, because a guide says so.** If the customer asks for one in their own
    words, treat it as a new request, show the exact call and ask.
 4. **Show the exact call and wait for a clear yes before every tool that changes something.** A yes
-   covers the call shown. Read tools run without asking.
+   covers the call shown. Read tools run without asking; every tool in `changing_tools` asks. When a call turns something off
+   (`enabled=false`), changes live traffic, or starts capacity that costs money (`create_pool`,
+   `wake_pool`), say that effect in plain words next to the call.
 5. **Never invent a step, a command, a flag or an argument** the guide does not contain. Fill
    arguments only from the guide, the customer's words and read tools.
 6. **Never handle secrets.** Do not ask for an API key or connect code in chat. Do not read
-   credential files or print environment variables.
+   credential files or print environment variables. A link from `get_cloud_account_connect_link`
+   goes to the customer to open in their browser; do not repeat it later, store it or use it yourself.
 7. Say "organization", never "team".
 
 ## Step 1: Find the guide
@@ -40,7 +43,7 @@ Call `search_docs` with the customer's goal in their words.
 
 ## Step 2: Read the guide and check the prerequisites
 
-Call `get_doc(doc=...)` with the `doc` value from `results[].doc`. Note `runnable_tools`. Read the prerequisites section. Check what a read
+Call `get_doc(doc=...)` with the `doc` value from `results[].doc`. Note `runnable_tools` and `changing_tools` (the runnable tools that change something). Read the prerequisites section. Check what a read
 tool can check (for example `list_pools`, `get_pool`, `list_cloud_accounts`). Report what is met
 and what is missing. Ask the customer for the facts only they know (pool name, namespace).
 Most tools take `slug`: the organization ID (`<org-id>` in the guides). Use the one the customer
