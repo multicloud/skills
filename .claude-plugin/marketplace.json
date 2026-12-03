@@ -203,6 +203,9 @@
         "skipper",
         "deploy",
         "docker-compose",
+        "knative",
+        "kubernetes",
+        "mctl",
         "multicloud"
       ],
       "strict": true

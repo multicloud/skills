@@ -14,6 +14,11 @@ and never asks a question when there is no terminal, so you can run each one you
 - **Always pass `--json`.** stdout is then one JSON document, also on failure. Read the exit code.
 - **Never read, print, guess or write a secret value.** Not in a command line, not in a file, not
   in chat. `mctl secret set` reads the value from stdin; the user types or pipes it (see Secrets).
+- **Summarise, do not dump.** The JSON of `doctor` and `up` can hold the merged compose file, with
+  `environment` values filled in, and log lines can hold tokens. Never paste a whole compose file,
+  an `environment` value or raw log lines into the chat. Quote only the finding or the few log
+  lines that explain a failure. A line that looks like a password, key or token: leave it out and
+  tell the user a log line may hold a credential.
 - **Fix what the check names, nothing else.** Each finding has `code`, `field`, `expected`, `got`,
   `fix` and `next.command`. Change the compose file the way `fix` says, then check again.
 - **Ask before `mctl down`, before `secret rm`, and before a change the user did not ask for**
@@ -25,7 +30,8 @@ and never asks a question when there is no terminal, so you can run each one you
 1. `mctl --version` must print 0.22.0 or later. Older or missing: `uv tool install multicloud-cli`
    (or `pipx install multicloud-cli`), or `uv tool upgrade multicloud-cli`.
 2. Sign-in: an API key with the Deploy (`deploy`) access in `MULTICLOUD_API_KEY`, or
-   `mctl auth login`. Exit code 3 on any command means it is missing; tell the user, do not retry.
+   `mctl auth login`, which the user runs (it opens a browser; do not run it yourself).
+   Exit code 3 on any command means it is missing; tell the user, do not retry.
 3. The organization: `--org <org-id>` or `MULTICLOUD_ORG`.
 4. The pool, for the first deploy of an app only: `mctl pool list`. Pick a `kubernetes` pool
    with the Knative add-on; if there are several, ask the user which one.
@@ -49,7 +55,8 @@ no `${VAR}`, no `include`, no `env_file`.
 
 ## Deploy
 
-1. Check: `mctl doctor --pool <pool> --json`.
+1. Check: `mctl doctor --pool <pool> --json` (the pool the app runs on, also on later deploys, so the
+   check uses that pool's rules).
    - `check.stops` is 0: go on. Notices do not block; tell the user about them in one line each.
    - Stops: for each finding apply `fix` to the compose file, or run `next.command` when it is a
      `mctl` command. Run `doctor` again. After 3 rounds with the same finding, stop and show it.
