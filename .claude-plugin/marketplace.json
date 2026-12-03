@@ -193,6 +193,19 @@
         "multicloud"
       ],
       "strict": true
+    },
+    {
+      "name": "skipper-deploy",
+      "source": "./plugins/skipper-deploy",
+      "description": "Deploy a Docker Compose app to a Multicloud pool with mctl and get its URL: check, deploy, status, logs, secrets and removal, with --json and no secret value in the chat.",
+      "category": "infrastructure",
+      "tags": [
+        "skipper",
+        "deploy",
+        "docker-compose",
+        "multicloud"
+      ],
+      "strict": true
     }
   ]
 }

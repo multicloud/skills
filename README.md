@@ -69,7 +69,7 @@ yourself, including the one that watching the pod's egress cannot tell you.
 | `multicloud-ci-pool` | Available | GitHub Actions runners in your own AWS account (CPU sizes; the GitHub App step goes through your Multicloud contact) |
 | `multicloud-guide` | Available | Follows any Multicloud guide step by step: finds it with `search_docs`, runs the steps that have a safe MCP tool after you confirm the exact call, and gives you the exact command for the rest |
 | `skipper-onboard` | Name reserved | Onboarding onto Skipper |
-| `skipper-deploy` | Name reserved | Deploying with Skipper |
+| `skipper-deploy` | Available (needs `mctl` 0.22.0) | Deploys a Docker Compose app to a pool of your organization with `mctl`, prints its URL, and reads status and logs; you type secret values yourself |
 
 Reserved names are listed here rather than as entries in
 [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json): a manifest entry whose
