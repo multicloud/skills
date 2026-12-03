@@ -14,11 +14,10 @@ and never asks a question when there is no terminal, so you can run each one you
 - **Always pass `--json`.** stdout is then one JSON document, also on failure. Read the exit code.
 - **Never read, print, guess or write a secret value.** Not in a command line, not in a file, not
   in chat. `mctl secret set` reads the value from stdin; the user types or pipes it (see Secrets).
-- **Summarise, do not dump.** The JSON of `doctor` and `up` can hold the merged compose file, with
-  `environment` values filled in, and log lines can hold tokens. Never paste a whole compose file,
-  an `environment` value or raw log lines into the chat. Quote only the finding or the few log
-  lines that explain a failure. A line that looks like a password, key or token: leave it out and
-  tell the user a log line may hold a credential.
+- **Summarise, do not dump.** Do not run `docker compose config` yourself and do not print the compose
+  file, a `.env` file or an `environment` value: they can hold credentials. Log lines can hold tokens
+  too: quote only the few lines that explain a failure. A line that looks like a password, key or
+  token: leave it out and tell the user a log line may hold a credential.
 - **Fix what the check names, nothing else.** Each finding has `code`, `field`, `expected`, `got`,
   `fix` and `next.command`. Change the compose file the way `fix` says, then check again.
 - **Ask before `mctl down`, before `secret rm`, and before a change the user did not ask for**
@@ -62,8 +61,9 @@ no `${VAR}`, no `include`, no `env_file`.
      `mctl` command. Run `doctor` again. After 3 rounds with the same finding, stop and show it.
 2. Deploy: `mctl up --pool <pool> --json` (the first deploy; later `mctl up --json`).
    It waits until the release is live (default 15 minutes, `--timeout`).
-3. Report: the JSON has `urls` (`{service: url}`), `release.number` and `release.state`.
+3. Report: the JSON has `app`, `urls` (`{service: url}`), `release.number` and `release.state`.
    Give the user each URL. The first request can take a few seconds while the app starts.
+   Pass `--app <app>` (the `app` of this JSON) to every later command, so all of them name the same app.
 
 Useful variants: `--dry-run` (check with the pool rules, apply nothing), `--preview` (deploy without
 traffic), `--app NAME` (the app name; default the top-level `name:` of the file, else the folder).
