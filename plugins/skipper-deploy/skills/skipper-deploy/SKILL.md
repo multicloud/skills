@@ -28,9 +28,10 @@ and never asks a question when there is no terminal, so you can run each one you
 
 1. `mctl --version` must print 0.22.0 or later. Older or missing: `uv tool install multicloud-cli`
    (or `pipx install multicloud-cli`), or `uv tool upgrade multicloud-cli`.
-2. Sign-in: an API key with the Deploy (`deploy`) access in `MULTICLOUD_API_KEY`, or
-   `mctl auth login`, which the user runs (it opens a browser; do not run it yourself).
-   Exit code 3 on any command means it is missing; tell the user, do not retry.
+2. Sign-in: an API key of the organization with the Deploy (`deploy`) access, in `MULTICLOUD_API_KEY`
+   or stored with `mctl auth login --api-key`, which the user runs. A browser sign-in (SSO) is not
+   enough to deploy. Exit code 3 on any command means the key is missing or lacks `deploy`; tell the
+   user, do not retry.
 3. The organization: `--org <org-id>` or `MULTICLOUD_ORG`.
 4. The pool, for the first deploy of an app only: `mctl pool list`. Pick a `kubernetes` pool
    with the Knative add-on; if there are several, ask the user which one.
