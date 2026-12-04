@@ -61,6 +61,8 @@ no `${VAR}`, no `include`, no `env_file`.
    - `check.stops` is 0: go on. Notices do not block; tell the user about them in one line each.
    - Stops: for each finding apply `fix` to the compose file, or run `next.command` when it is a
      `mctl` command. Run `doctor` again. After 3 rounds with the same finding, stop and show it.
+   - `secret/not-set`: do not run its `next.command`, because only the user types the value. Give the
+     user that command (see Secrets), wait, then run `doctor` again.
 2. Deploy: `mctl up --pool <pool> --json` (the first deploy; later `mctl up --json`).
    It waits until the release is live (default 15 minutes, `--timeout`).
 3. Report: the JSON has `app`, `urls` (`{service: url}`), `release.number` and `release.state`.
