@@ -1,0 +1,8 @@
+# Sample app for Skipper: one public web service. Deploy it with
+#   mctl up --pool <pool> --json
+name: hello-skipper
+services:
+  web:
+    image: nginxinc/nginx-unprivileged:1.27-alpine
+    ports:
+      - "8080"
