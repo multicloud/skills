@@ -18,6 +18,9 @@ and never asks a question when there is no terminal, so you can run each one you
   file, a `.env` file or an `environment` value: they can hold credentials. Log lines can hold tokens
   too: quote only the few lines that explain a failure. A line that looks like a password, key or
   token: leave it out and tell the user a log line may hold a credential.
+- **`secret/not-set` (from `doctor` or `up`): do not run its `next.command`.** Only the user types
+  the value. Give the user that command (see Secrets), with the same `--app`, `-f` and `--org` that
+  you use, wait, then run your command again.
 - **Fix what the check names, nothing else.** Each finding has `code`, `field`, `expected`, `got`,
   `fix` and `next.command`. Change the compose file the way `fix` says, then check again.
 - **Ask before `mctl down`, before `secret rm`, and before a change the user did not ask for**

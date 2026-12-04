@@ -2,7 +2,7 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "skipper-deploy",
   "description": "Deploy a Docker Compose app to a Multicloud pool with mctl: check the file, fix what the checks name, deploy, print the URL, read status and logs, manage secrets without ever seeing a value, and delete the app.",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "author": {
     "name": "Multicloud",
     "url": "https://multicloud.io"
