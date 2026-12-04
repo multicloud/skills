@@ -18,6 +18,9 @@ and never asks a question when there is no terminal, so you can run each one you
   file, a `.env` file or an `environment` value: they can hold credentials. Log lines can hold tokens
   too: quote only the few lines that explain a failure. A line that looks like a password, key or
   token: leave it out and tell the user a log line may hold a credential.
+- **`secret/not-set` (from `doctor` or `up`): do not run its `next.command`.** Only the user types
+  the value. Give the user that command (see Secrets), with the same `--app`, `-f` and `--org` that
+  you use, wait, then run your command again.
 - **Fix what the check names, nothing else.** Each finding has `code`, `field`, `expected`, `got`,
   `fix` and `next.command`. Change the compose file the way `fix` says, then check again.
 - **Ask before `mctl down`, before `secret rm`, and before a change the user did not ask for**
@@ -61,8 +64,6 @@ no `${VAR}`, no `include`, no `env_file`.
    - `check.stops` is 0: go on. Notices do not block; tell the user about them in one line each.
    - Stops: for each finding apply `fix` to the compose file, or run `next.command` when it is a
      `mctl` command. Run `doctor` again. After 3 rounds with the same finding, stop and show it.
-   - `secret/not-set`: do not run its `next.command`, because only the user types the value. Give the
-     user that command (see Secrets), wait, then run `doctor` again.
 2. Deploy: `mctl up --pool <pool> --json` (the first deploy; later `mctl up --json`).
    It waits until the release is live (default 15 minutes, `--timeout`).
 3. Report: the JSON has `app`, `urls` (`{service: url}`), `release.number` and `release.state`.
