@@ -443,6 +443,81 @@ on `::`, and the test still fails.
 
 ---
 
+## S12 Public app answers 403 `invalid Host header`
+
+A public Skipper or Knative app deploys, can show as ready, and answers `403` on its public URL.
+Knative's proxy runs next to the app and calls it on `127.0.0.1`, with a `Host` header that is not
+a local name. Go MCP servers refuse exactly that (DNS rebinding protection): the official
+`github.com/modelcontextprotocol/go-sdk` 1.4.0 and later (SSE: 1.6.0 and later) and
+`github.com/mark3labs/mcp-go` 0.56.0 and later. Other servers can have a similar `Host` check.
+
+**Check**
+
+```bash
+curl -sS -i -X POST https://<public-host>/<mcp-path> \
+  -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"check","version":"1"}}}'  # UNTESTED against a pool
+mctl logs --json --tail 200          # UNTESTED against a pool. Skipper app, in the folder of the app
+```
+
+**Bad:** `403` and `Forbidden: invalid Host header "<name>"`. `<name>` is the `Host` that the app
+received: the public host name, or an internal name that ends in `.svc.cluster.local` (Skipper:
+`<service>-<app>.app-<app>.svc.cluster.local`; Knative: `<service>.<namespace>.svc.cluster.local`).
+The internal name patterns are from the platform source, not from a live pool (UNTESTED). A `403` without this text can be the app's own sign-in rule: read the app log before you change
+anything.
+
+**Fix** (a change in the customer's code; ask first). Set in the `environment` of the Compose
+service (Knative: `env` of the container): `PUBLIC_HOST` = the public host name without
+`https://`, and `INTERNAL_HOST` = the `.svc.cluster.local` name above. Allow both: which one the
+app receives depends on the platform version of the pool. Set both variables: an unset one puts an empty name in the list, and the app then answers 403 to every real request, as it did before. Add the service name (below `mcp`) if
+other services in the pool call the app.
+
+mcp-go 1.6.0 and later:
+
+```go
+h := server.NewStreamableHTTPServer(s, server.WithAllowedHosts(
+  os.Getenv("PUBLIC_HOST"), os.Getenv("INTERNAL_HOST"), "mcp"))
+// SSE transport: server.WithSSEAllowedHosts
+```
+
+Official go-sdk (it has no list of allowed hosts): turn its check off and add your own list.
+
+```go
+h := mcp.NewStreamableHTTPHandler(getServer, // SSE transport: set the same field in mcp.SSEOptions (UNTESTED)
+  &mcp.StreamableHTTPOptions{DisableLocalhostProtection: true})
+log.Fatal(http.ListenAndServe(":"+os.Getenv("PORT"),
+  onlyHosts(h, os.Getenv("PUBLIC_HOST"), os.Getenv("INTERNAL_HOST"), "mcp")))
+
+func onlyHosts(next http.Handler, allowed ...string) http.Handler {
+  return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+    host, _, err := net.SplitHostPort(r.Host)
+    if err != nil {
+      host = r.Host // no port
+    }
+    if host == "" || !slices.Contains(allowed, host) { // "" also when a variable is not set
+      http.Error(w, "forbidden host", http.StatusForbidden)
+      return
+    }
+    next.ServeHTTP(w, r)
+  })
+}
+```
+
+mcp-go 0.56.0 to 1.5.x: upgrade, or use `server.WithDisableLocalhostProtection(true)` (SSE:
+`server.WithSSEDisableLocalhostProtection(true)`) with `onlyHosts`. Never turn a check off without
+a list of your own.
+
+An image that the customer cannot change: go-sdk reads
+`MCPGODEBUG=disablelocalhostprotection=1` from the environment (this removes the protection; say
+so). Tested with 1.7.0 only; the source shows it in 1.4.0 to 1.7.x and not in 1.8.0 and later. For other versions, escalate.
+
+Then deploy again (Skipper: `mctl up --json`) and run the check again.
+
+**Escalate:** the app log shows no refused request, or the `403` stays although the quoted name is
+in the list.
+
+---
+
 ## Test record
 
 Run on 2026-11-18 by the skill authors.
@@ -483,3 +558,8 @@ mctl source); the `liqo-tenant-<slug>` commands, the preflight Job log lines, th
 `registered`, `HOST_FIREWALL_OFF`, `WG_*`, `PEERING_REVOKED`, `poll failed`, `forward: no
 backend`, `connection refused` and `node filter …` (taken from the bridge and scheduler source);
 any check that needs a live pool.
+
+**S12** (2026-12-06, on a laptop, no pool): the `403` text from go-sdk 1.9.0 and mcp-go 1.7.0
+behind Knative's proxy code. The two Go examples above were built as written (go-sdk 1.9.0, mcp-go 1.7.0): `200` for the public name, the internal name and `mcp:8080`, `403` for a foreign host.
+`MCPGODEBUG` was checked with go-sdk 1.7.0. Not run: the `curl` and `mctl logs` lines against a
+pool, the SSE options, `INTERNAL_HOST` with a real pool.

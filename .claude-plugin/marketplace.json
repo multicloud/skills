@@ -144,7 +144,7 @@
     {
       "name": "multicloud-troubleshoot",
       "source": "./plugins/multicloud-troubleshoot",
-      "description": "Diagnose Multicloud Extend and pools with your own access only: pool wake, workers, peering, virtual node, NamespaceOffloading, the extend-proxy bridge (including blocked UDP 51820), quota and cloud account. Read-only by default; prepares a support bundle without secrets.",
+      "description": "Diagnose Multicloud Extend and pools with your own access only: pool wake, workers, peering, virtual node, NamespaceOffloading, the extend-proxy bridge (including blocked UDP 51820), quota, cloud account, and a public app that answers 403 on its Host name. Read-only by default; prepares a support bundle without secrets.",
       "category": "infrastructure",
       "tags": [
         "kubernetes",

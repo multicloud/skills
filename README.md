@@ -65,7 +65,7 @@ yourself, including the one that watching the pod's egress cannot tell you.
 | `multicloud-workstation` | Available | Prepares your computer: WSL2 on Windows, `mctl`, AWS CLI, OpenTofu, kubectl, helm, and the Multicloud sign-in |
 | `multicloud-aws-account-setup` | Available | Makes a brand-new AWS account ready: root MFA, single sign-on or an IAM user, and an AWS CLI profile |
 | `multicloud-extend` | Available | Gives your own Kubernetes cluster cloud nodes or a cloud GPU, and runs a first vLLM or burst workload |
-| `multicloud-troubleshoot` | Available | Finds why Extend or a pool misbehaves with your own access (kubectl, mctl, AWS CLI), proposes the fix, and prepares a support bundle without secrets |
+| `multicloud-troubleshoot` | Available | Finds why Extend, a pool or a public app (403 invalid Host header) misbehaves with your own access (kubectl, mctl, AWS CLI), proposes the fix, and prepares a support bundle without secrets |
 | `multicloud-ci-pool` | Available | GitHub Actions runners in your own AWS account (CPU sizes; the GitHub App step goes through your Multicloud contact) |
 | `multicloud-guide` | Available | Follows any Multicloud guide step by step: finds it with `search_docs`, runs the steps that have a safe MCP tool after you confirm the exact call, and gives you the exact command for the rest |
 | `skipper-onboard` | Name reserved | Onboarding onto Skipper |
