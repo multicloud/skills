@@ -1,8 +1,8 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "multicloud-troubleshoot",
-  "description": "Find out why Multicloud Extend or a pool misbehaves with only your own access (kubectl, mctl, AWS CLI): symptom, checks, fix, read-only by default, and a support bundle without secrets when Multicloud must help.",
-  "version": "0.1.3",
+  "description": "Find out why Multicloud Extend, a pool or a public app misbehaves with only your own access (kubectl, mctl, AWS CLI): symptom, checks, fix, read-only by default, and a support bundle without secrets when Multicloud must help.",
+  "version": "0.1.4",
   "author": {
     "name": "Multicloud",
     "url": "https://multicloud.io"

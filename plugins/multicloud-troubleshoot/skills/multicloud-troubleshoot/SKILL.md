@@ -1,6 +1,6 @@
 ---
 name: multicloud-troubleshoot
-description: Use when something in Multicloud Extend or a Multicloud pool does not work and the customer wants to find out why with their own access - a pool slow to wake or stuck WAKING, a pool with no worker, a peering not READY or a failed preflight Job, a missing, NotReady or tainted virtual node, pods Pending on the virtual node, NamespaceOffloading NoClusterSelected, the extend-proxy bridge stuck at 0/1 Ready, a proxy-test that fails, quota too low, a cloud account not verified, or mctl asking for --org. Diagnoses read-only with kubectl, mctl and the AWS CLI, proposes fixes the customer can make, and prepares a support bundle without secrets.
+description: Use when something in Multicloud Extend or a Multicloud pool does not work and the customer wants to find out why with their own access - a pool slow to wake or stuck WAKING, a pool with no worker, a peering not READY or a failed preflight Job, a missing, NotReady or tainted virtual node, pods Pending on the virtual node, NamespaceOffloading NoClusterSelected, the extend-proxy bridge stuck at 0/1 Ready, a proxy-test that fails, quota too low, a cloud account not verified, mctl asking for --org, or a public Skipper or Knative app (for example a Go MCP server) that answers 403 "invalid Host header". Diagnoses read-only with kubectl, mctl and the AWS CLI, proposes fixes the customer can make, and prepares a support bundle without secrets.
 ---
 
 # Troubleshoot Multicloud Extend and pools
@@ -74,6 +74,7 @@ Match the first bad result to a row. Then open that section of `playbook.md`.
 | Namespace not offloaded | NamespaceOffloading PHASE `NoClusterSelected` | S9 NamespaceOffloading |
 | Bridge (extend-proxy) 0/1 Ready | `READY 0/1` on both replicas, or `pool diagnose` shows `NO_HANDSHAKE_AT_POOL` or `STALE_HANDSHAKE_AT_POOL` (UNTESTED) | S10 Bridge not Ready |
 | `proxy-test` fails | `000`, `Could not connect`, or a 502 | S11 proxy-test fails |
+| Public app answers 403 (Skipper or Knative) | the app deploys, but the public URL answers `403`, often `invalid Host header "…"` | S12 App refuses its Host name (skip the Step 1 triage: it is about Extend) |
 
 More than one row matches: fix them in table order. A higher row often causes a lower one (a
 hibernated pool makes the virtual node NotReady and the bridge 0/1).
