@@ -74,7 +74,7 @@ Match the first bad result to a row. Then open that section of `playbook.md`.
 | Namespace not offloaded | NamespaceOffloading PHASE `NoClusterSelected` | S9 NamespaceOffloading |
 | Bridge (extend-proxy) 0/1 Ready | `READY 0/1` on both replicas, or `pool diagnose` shows `NO_HANDSHAKE_AT_POOL` or `STALE_HANDSHAKE_AT_POOL` (UNTESTED) | S10 Bridge not Ready |
 | `proxy-test` fails | `000`, `Could not connect`, or a 502 | S11 proxy-test fails |
-| Public app answers 403 (Skipper or Knative) | the app deploys, but the public URL answers `403`, often `invalid Host header "…"` | S12 App refuses its Host name (skip the Step 1 triage: it is about Extend) |
+| Public app answers 403 (Skipper or Knative) | the app deploys, but the public URL answers `403`, often `invalid Host header "…"` | S12 App refuses its Host name (check `mctl pool show <pool>` first: a hibernated pool also fails; the rest of Step 1 is about Extend) |
 
 More than one row matches: fix them in table order. A higher row often causes a lower one (a
 hibernated pool makes the virtual node NotReady and the bridge 0/1).
