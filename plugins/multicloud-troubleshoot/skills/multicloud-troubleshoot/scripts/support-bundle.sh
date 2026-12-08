@@ -6,7 +6,7 @@
 # Read-only. It runs only the commands listed below (an allow-list), on the current
 # kubectl context and as the signed-in mctl user. It never reads the content of a Secret (it checks only that the
 # bridge key Secret exists), never prints a
-# bundle-created object as YAML, never runs `mctl peering show` (the first read of a READY
+# bundle-created object as YAML, never runs `mctl extend peering show` (the first read of a READY
 # peering returns the bundle once) and never runs `helm get values --all`.
 # Check the file before you send it. Every line in it came from your own cluster or account.
 set -uo pipefail
@@ -54,7 +54,7 @@ run() {  # run <title> <command...>: print the command, then its output (stdout 
   run "organizations"             sh -c "mctl auth status | grep -E '^(API URL|Method|Organizations):'"
   run "pool"                      "${MCTL[@]}" pool show "$POOL"
   run "pool diagnose"             "${MCTL[@]}" pool diagnose "$POOL"
-  run "peerings"                  "${MCTL[@]}" peering list "$POOL"
+  run "peerings"                  "${MCTL[@]}" extend peering list "$POOL"
   run "cloud accounts"            "${MCTL[@]}" cloud-account list
   run "support access"            "${MCTL[@]}" ssh support list
 

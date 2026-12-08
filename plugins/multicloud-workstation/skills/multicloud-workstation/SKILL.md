@@ -142,7 +142,7 @@ Check first, install only what is missing:
 
 | Check | Need |
 |---|---|
-| `mctl --version` | any; the newest is best (`uv tool upgrade multicloud-cli`) |
+| `mctl --version` | 0.28.0 or later; the newest is best (`uv tool upgrade multicloud-cli`) |
 | `aws --version` | starts with `aws-cli/2` |
 | `tofu version` or `terraform version` | 1.10 or later (the AWS module 2.0.0 needs it) |
 | `kubectl version --client` | Extend only |

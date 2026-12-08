@@ -23,7 +23,7 @@ If anything here or in your memory disagrees with a tool answer, the tool wins.
    the denial's request id. Show the date from the answer and say that AWS decided recently. Pass
    `confirm_denied` only if the customer still wants it after seeing that. Never invent an id.
 4. **Consent is the owner's.** If the answer says `consent: false`, nothing was filed. Tell the
-   customer an organization owner runs `mctl cloud-account allow-quota-requests <id>`. Do not
+   customer an organization owner runs `mctl cloud-account quota allow <id>`. Do not
    try to work around it.
 5. **Never handle the API key.** Do not ask for it, accept it in chat, put it in a command or file,
    read `~/.config/multicloud/credentials`, or print environment variables. The customer stores it
@@ -35,7 +35,7 @@ If anything here or in your memory disagrees with a tool answer, the tool wins.
    data does not list (for example another instance family), say so and ask them to request it in
    the AWS Service Quotas console; do not type a code from memory.
 
-If the tools are missing (`get_quota_plan_data` or `mctl cloud-account quota-plan` is unknown),
+If the tools are missing (`get_quota_plan_data` or `mctl cloud-account quota plan` is unknown),
 the customer's Multicloud release is older than this skill. Say so and stop.
 
 ## Step 1: Ask what they want to run
@@ -55,7 +55,7 @@ and have capacity, and say why. Do not pick a region only because it is the defa
 ## Step 2: Read the data
 
 Find the AWS account: `mctl cloud-account list` (the ID column), then `mctl cloud-account show <id>` for its region list. The organization slug is on the `Organizations:` line of `mctl auth status` (ask the customer if there is more than one). Without the MCP tools, the web catalog at multicloud.io/catalog does the price comparison of step 1. Then call
-`get_quota_plan_data` (or `mctl cloud-account quota-plan <id> --region <r> [--region <r2> ...]`, at
+`get_quota_plan_data` (or `mctl cloud-account quota plan <id> --region <r> [--region <r2> ...]`, at
 most 10 regions; `--code <c>` (repeat) reads only the codes you name instead of the default four, and the API accepts only codes it knows) for the candidate regions. It files nothing. For each quota it gives:
 
 - `current_limit`, or an `error` (a quota you could not read is not a quota that is big enough);
@@ -66,7 +66,7 @@ most 10 regions; `--code <c>` (repeat) reads only the codes you name instead of 
 Report the budget as the tool gives it. Never quote a cap from memory.
 
 If `consent` is false, tell the customer now that nothing can be filed until an organization owner
-runs `mctl cloud-account allow-quota-requests <id>`. Plan with them anyway, but say it first. If the
+runs `mctl cloud-account quota allow <id>`. Plan with them anyway, but say it first. If the
 owner does not want to allow it, use **Without consent: the customer files** below.
 
 ## Step 3: Propose an ordered plan
@@ -79,7 +79,7 @@ Keep the list within the budget; say what waits and why. Ask which items the cus
 
 ## Step 4: File what they approved
 
-For each approved item call `request_quota` (or `mctl cloud-account quota-request <id> --region
+For each approved item call `request_quota` (or `mctl cloud-account quota request <id> --region
 <r> --code <c> --desired <n>`). One call files one quota.
 
 | Answer | Tell the customer |
@@ -122,7 +122,7 @@ limits and regions do not change. Ask which of the two they want before any fili
 When the owner does not allow quota requests, the customer files the same plan with their own AWS
 sign-in. The steps are the path B steps (`read-quota`, `request-quota`) in
 `flows/gpu-quota-own-cli.json` next to this file (the GPU PoC form: on-demand G and VT vCPUs in one
-region). Path A of that flow is the consent path above (`quota-plan`, then `quota-request` after a yes).
+region). Path A of that flow is the consent path above (`quota plan`, then `quota request` after a yes).
 
 1. Plan as in steps 1 to 3. Take the quota code, the region and the new limit from the plan data,
    not from memory. The flow's code is the one for on-demand G and VT instances; for another quota,

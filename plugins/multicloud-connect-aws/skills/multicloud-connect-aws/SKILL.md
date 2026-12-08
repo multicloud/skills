@@ -25,7 +25,7 @@ The server does not change the path: with a shell, still use `mctl`, not the MCP
    multicloud.io (Account → API keys) and make a new one. The user signs in or stores a key
    themselves, in their own terminal (step 2).
 2. **Never handle the connect code.** Do not run `mctl cloud-account token` (it prints the code;
-   that command is for people who apply by hand). `mctl cloud-account apply` gets the code and
+   that command is for people who apply by hand). `mctl cloud-account terraform apply` gets the code and
    gives it to Terraform without showing it. Never read `~/.config/multicloud/credentials`, never
    print environment variables (`env`, `printenv`, `set`), and never run `tofu`/`terraform`
    `output`, `show` or `state` in the connection folder: `mctl` runs Terraform for you.
@@ -86,7 +86,7 @@ from `create_organization`, or ask the user.
    applied yet: a new folder is fine.
 2. **Ask** the step 3 questions: rule 6 (dedicated account), regions (default all), opt-in regions
    (default yes). The tools cannot record the quota-request choice: tell the user that an
-   organization owner allows it later (`mctl cloud-account allow-quota-requests <n>`).
+   organization owner allows it later (`mctl cloud-account quota allow <n>`).
 3. **Create.** `create_cloud_account(slug, cloud="AWS", expected_native_id="<12-digit id>",
    regions=[...] or omit, enable_opt_in_regions=true|false)`. Note `account.id`. A new AWS account
    (path A): `new_account_email="<email>"` instead of `expected_native_id`; ask the user to type the
@@ -133,7 +133,7 @@ Run these and report what is missing, with the install line:
 
 | Check | If missing |
 |---|---|
-| `mctl --version` | `uv tool install multicloud-cli` (or `pipx install multicloud-cli`); skill `multicloud-workstation` installs every tool |
+| `mctl --version` (0.28.0 or later) | `uv tool install multicloud-cli` (or `pipx install multicloud-cli`); skill `multicloud-workstation` installs every tool |
 | `tofu version` or `terraform version` (1.10 or later, which the AWS module 2.0.0 needs; `mctl` uses `tofu` when both exist) | OpenTofu: https://opentofu.org/docs/intro/install/. An older version: stop and ask the user to upgrade. |
 | `aws sts get-caller-identity` | Fails, shows another account, or the user does not know their AWS profile: follow **AWS sign-in help** below. If they use a profile, use `AWS_PROFILE=<p>` in later commands. |
 
@@ -236,11 +236,11 @@ yes, `apply --yes`). Then continue here at step 5.
      no). Do not pass the flow's flags without the user's answers.
   3. The owner runs `mctl cloud-account create --cloud AWS --account <12-digit> [--region <r> ...] --org <org>`
      with those answers. This writes `multicloud.tf` in the current folder and gives a new number.
-  4. `AWS_PROFILE=<p> AWS_REGION=<r> mctl cloud-account apply <new-n> --plan-only`. Show the plan
+  4. `AWS_PROFILE=<p> AWS_REGION=<r> mctl cloud-account terraform apply <new-n> --plan-only`. Show the plan
      counts (add/change/destroy), then ask one yes/no. `--plan-only` needs `AWS_PROFILE` and
      `AWS_REGION`, or tofu fails on the credentials. `<r>` is any one region (for example `us-east-1`)
      when the user limited none.
-  5. After the yes: `mctl cloud-account apply <new-n> --yes`, with the same environment.
+  5. After the yes: `mctl cloud-account terraform apply <new-n> --yes`, with the same environment.
 
   When the owner confirms a re-connect of an account that is not dedicated, the user runs this in
   their own terminal (an owner's sign-in, `mctl auth login`; never an API key):
@@ -266,7 +266,7 @@ yes, `apply --yes`). Then continue here at step 5.
   means you file them yourself with your own AWS sign-in. Only an organization owner can allow it. Yes: pass
   `--allow-quota-requests`; no: pass `--no-allow-quota-requests`. Always pass one: without a
   terminal, `mctl` takes no. The user can change it later with
-  `mctl cloud-account allow-quota-requests <n>`.
+  `mctl cloud-account quota allow <n>`.
 - `create` writes `multicloud.tf` into the current directory, and a shell can lose its directory
   between commands, so make the folder and create in one command:
 
@@ -287,7 +287,7 @@ tells Terraform where to send its calls (the role is global in IAM); Multicloud 
 regions of the connection.
 
 ```bash
-mctl cloud-account apply <n> --dir <dir> --plan-only
+mctl cloud-account terraform apply <n> --dir <dir> --plan-only
 ```
 
 Read the plan and tell the user, in a few lines, what it creates in their AWS account:
@@ -303,7 +303,7 @@ connect code). Both are expected.
 Then ask: "Apply this to AWS account <id>?" Only after a clear yes:
 
 ```bash
-mctl cloud-account apply <n> --dir <dir> --yes
+mctl cloud-account terraform apply <n> --dir <dir> --yes
 ```
 
 This issues the connect code, runs the apply, and waits for the check (up to 15 minutes by
@@ -356,7 +356,7 @@ again only when the target or the effect changes. Do not hand these commands to 
    state lists only `data.*` and `random_id` (an apply that failed before creating anything), there
    is nothing to destroy: remove the local folder after the user's yes, and say so.
 3. **New account (created by Multicloud's Terraform):** the cleanup closes the AWS account, which is
-   stronger than the step above. Run `mctl cloud-account destroy <n>` only after an explicit yes that
+   stronger than the step above. Run `mctl cloud-account terraform destroy <n>` only after an explicit yes that
    names the account. It removes the role and closes the AWS account. AWS keeps a closed account for
    90 days, and its email cannot be used for a new AWS account again. For an account the user
    already had, step 2 is the cleanup.

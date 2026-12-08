@@ -699,7 +699,7 @@ const STAGES = [
      "Quota requests by Multicloud: yes (recommended) or no"
     ],
     "c": "mctl cloud-account create --cloud AWS --new-account-email <email> \\\n  --opt-in-regions --allow-quota-requests",
-    "g": "This writes multicloud.tf and multicloud.auto.tfvars (the email only) in the folder: keep both. The output has a line like: Next: mctl cloud-account apply 7. The number (here 7) is your cloud-account ID, not an AWS account ID. Write it down. To see it again: mctl cloud-account list"
+    "g": "This writes multicloud.tf and multicloud.auto.tfvars (the email only) in the folder: keep both. The output has a line like: Next: mctl cloud-account terraform apply 7. The number (here 7) is your cloud-account ID, not an AWS account ID. Write it down. To see it again: mctl cloud-account list"
    },
    {
     "h": "Path B: approve the use of an account you have",
@@ -720,13 +720,13 @@ const STAGES = [
      "Quota requests by Multicloud: yes (recommended) or no"
     ],
     "c": "mctl cloud-account create --cloud AWS --account <account-id> \\\n  --opt-in-regions --allow-quota-requests",
-    "g": "The output has a line like: Next: mctl cloud-account apply 7. (The line By hand: … after it is for people who apply without mctl; skip it.) The number (here 7) is your cloud-account ID, not your AWS account ID. Write it down. To see it again: mctl cloud-account list. A disconnected (revoked) account: run the same command again; it gets a new number. Reconnect it only with the organization owner's yes."
+    "g": "The output has a line like: Next: mctl cloud-account terraform apply 7. (The line By hand: … after it is for people who apply without mctl; skip it.) The number (here 7) is your cloud-account ID, not your AWS account ID. Write it down. To see it again: mctl cloud-account list. A disconnected (revoked) account: run the same command again; it gets a new number. Reconnect it only with the organization owner's yes."
    },
    {
     "h": "Show the plan",
     "who": "You, or your AI",
     "d": "Replace <cloud-account-id> with the number from the register step. The plan changes nothing. Path B: it shows the IAM role and policy that OpenTofu creates in your account. Path A: it shows the new AWS account; the plan of the role can show only after the account exists.",
-    "c": "mctl cloud-account apply <cloud-account-id> --plan-only"
+    "c": "mctl cloud-account terraform apply <cloud-account-id> --plan-only"
    },
    {
     "h": "Apply: create the account and the role",
@@ -735,7 +735,7 @@ const STAGES = [
     "in": [
      "Approve plan"
     ],
-    "c": "mctl cloud-account apply <cloud-account-id>",
+    "c": "mctl cloud-account terraform apply <cloud-account-id>",
     "g": "AccessDenied on iam:CreateRole: your AWS role cannot create IAM roles. Sign in with AdministratorAccess (aws configure sso --use-device-code) and run the apply again."
    }
   ]
@@ -754,7 +754,7 @@ const STAGES = [
     "h": "Path A: read the quota through Multicloud",
     "who": "You, or your AI",
     "d": "Shows the current limit, any open request and any recent denial for each GPU quota. It files nothing. Look at L-DB2E81BA (on-demand G and VT instances). 4 or more is enough for the PoC (one g6.xlarge): skip the request. Less than 4: request 8, so that a g6.2xlarge (L4) or g5.2xlarge (A10G) also fits.",
-    "c": "mctl cloud-account quota-plan <cloud-account-id> --region us-east-1"
+    "c": "mctl cloud-account quota plan <cloud-account-id> --region us-east-1"
    },
    {
     "h": "Path A: Multicloud files 8 vCPU of GPU quota",
@@ -763,8 +763,8 @@ const STAGES = [
     "in": [
      "Desired value: 8"
     ],
-    "c": "mctl cloud-account quota-request <cloud-account-id> --region us-east-1 \\\n  --code L-DB2E81BA --desired 8",
-    "g": "If mctl says that quota requests are not allowed (consent: false), the organization owner allows them once: mctl cloud-account allow-quota-requests <cloud-account-id>. That is a separate yes. Then run the request again."
+    "c": "mctl cloud-account quota request <cloud-account-id> --region us-east-1 \\\n  --code L-DB2E81BA --desired 8",
+    "g": "If mctl says that quota requests are not allowed (consent: false), the organization owner allows them once: mctl cloud-account quota allow <cloud-account-id>. That is a separate yes. Then run the request again."
    },
    {
     "h": "Path B: read your current GPU quota",
@@ -793,7 +793,7 @@ const STAGES = [
     "h": "Wait for approval",
     "who": "You, or your AI",
     "d": "This takes hours to a few days. Your AI can check every 2 hours and tell you when AWS answers. Meanwhile continue with “Prepare your cluster”, but do not create the GPU pool yet: it costs while it waits. Open request: wait. Limit 4 or more: done. Denied: tell your Multicloud contact.",
-    "c": "mctl cloud-account quota-plan <cloud-account-id> --region us-east-1",
+    "c": "mctl cloud-account quota plan <cloud-account-id> --region us-east-1",
     "g": "Path B, with your own AWS sign-in: aws service-quotas list-requested-service-quota-change-history-by-quota --service-code ec2 --quota-code L-DB2E81BA --region us-east-1 --query 'RequestedQuotas[].[Status,DesiredValue,Created]' --output table"
    }
   ]
@@ -921,7 +921,7 @@ const STAGES = [
      "Memory: 14 GB",
      "Disk: 50 GB"
     ],
-    "c": "mctl peering create poc-gpu --gpu 1 --cpu-millicores 4000 --memory-mb 14336 \\\n  --pods 110 --ephemeral-storage-mb 51200"
+    "c": "mctl extend peering create poc-gpu --gpu 1 --cpu-millicores 4000 --memory-mb 14336 \\\n  --pods 110 --ephemeral-storage-mb 51200"
    },
    {
     "h": "Install the Multicloud software in your cluster",
@@ -936,12 +936,12 @@ const STAGES = [
    {
     "h": "Save the connection file",
     "who": "You, in a terminal",
-    "d": "Multicloud gives the connection file only once, on the first read after the peering is ready. This loop waits for it and saves it. Replace <peering-id> and <pool>: poc-gpu for the GPU route, burst for the CPU route. The file must not be empty. Keep it secret: it grants access to the pool. Do not run mctl peering show by hand before the loop ends.",
+    "d": "Multicloud gives the connection file only once, on the first read after the peering is ready. This loop waits for it and saves it. Replace <peering-id> and <pool>: poc-gpu for the GPU route, burst for the CPU route. The file must not be empty. Keep it secret: it grants access to the pool. Do not run mctl extend peering show by hand before the loop ends.",
     "in": [
      "Peering connection file (shown once)"
     ],
-    "c": "POOL=<pool> ID=<peering-id>\n(\n  umask 077\n  while true; do\n    if mctl peering show \"$POOL\" \"$ID\" --json > peering.new; then\n      mv peering.new peering.json\n      jq -e '.bundle != null' peering.json >/dev/null && break\n      st=$(jq -r .status peering.json); echo \"Status: $st\"\n      [ \"$st\" = PENDING ] || break\n    else\n      rc=$?; [ \"$rc\" -eq 3 ] || [ \"$rc\" -eq 4 ] && { echo \"mctl exit $rc: stop\"; break; }\n    fi\n    sleep 10\n  done\n  rm -f peering.new\n  jq -er '.bundle // empty' peering.json > multicloud-peering.yaml && rm peering.json\n)",
-    "g": "If the status is SUSPENDED, wake the pool (mctl pool wake poc-gpu --wait) and run the loop again. If the status is FAILED or the file is empty, revoke the peering (mctl peering revoke poc-gpu <peering-id> --yes) and ask for one GPU again."
+    "c": "POOL=<pool> ID=<peering-id>\n(\n  umask 077\n  while true; do\n    if mctl extend peering show \"$POOL\" \"$ID\" --json > peering.new; then\n      mv peering.new peering.json\n      jq -e '.bundle != null' peering.json >/dev/null && break\n      st=$(jq -r .status peering.json); echo \"Status: $st\"\n      [ \"$st\" = PENDING ] || break\n    else\n      rc=$?; [ \"$rc\" -eq 3 ] || [ \"$rc\" -eq 4 ] && { echo \"mctl exit $rc: stop\"; break; }\n    fi\n    sleep 10\n  done\n  rm -f peering.new\n  jq -er '.bundle // empty' peering.json > multicloud-peering.yaml && rm peering.json\n)",
+    "g": "If the status is SUSPENDED, wake the pool (mctl pool wake poc-gpu --wait) and run the loop again. If the status is FAILED or the file is empty, revoke the peering (mctl extend peering delete poc-gpu <peering-id> --yes) and ask for one GPU again."
    },
    {
     "h": "Load the connection file into your cluster",
@@ -1033,7 +1033,7 @@ const STAGES = [
     "who": "You approve; the agent runs it. Multicloud makes the key and saves it in your cluster. Nobody sees it.",
     "d": "The bridge key lets the bridge sign in to Multicloud. Multicloud makes it for you and saves it in your cluster, in the namespace multicloud-extend-proxy, so you never copy it. The key can only run this bridge. It is not shown on screen, not printed and not written to a file. You need to be an owner of your Multicloud organization. It runs after the bridge file is applied, because the key is saved in the namespace that file creates. Run it with --replace only when you want a new key: the old key then keeps working until you revoke it in the console.",
     "c": "mctl extend proxy-key create --pool <pool> --kube-context <context>",
-    "g": "Not signed in: run mctl auth login first. Several organizations: add --org <org>. Needs mctl 0.12.0 or later (mctl --version). <context> is the context from the cluster check (kubectl config current-context)."
+    "g": "Not signed in: run mctl auth login first. Several organizations: add --org <org>. Needs mctl 0.28.0 or later (mctl --version). <context> is the context from the cluster check (kubectl config current-context)."
    },
    {
     "h": "Check that the bridge is ready",
@@ -1075,7 +1075,7 @@ const STAGES_B = [
     "in": [
      "Confirm delete"
     ],
-    "c": "kubectl delete namespace multicloud-extend-proxy --ignore-not-found\nkubectl -n my-apps delete -f vllm-gpu.yaml\nkubectl -n my-apps delete secret vllm-api-key\nkubectl delete namespaceoffloadings.offloading.liqo.io --all -A\nkubectl delete -f multicloud-peering.yaml --wait=false\nfor t in namespacemaps.offloading.liqo.io resourceslices.authentication.liqo.io; do\n  kubectl get $t -A -o jsonpath='{range .items[*]}{.metadata.namespace}{\" \"}{.metadata.name}{\"\\n\"}{end}' |\n    while read ns n; do kubectl -n \"$ns\" patch $t \"$n\" --type=merge -p '{\"metadata\":{\"finalizers\":null}}'; done\ndone\nmctl peering revoke poc-gpu <peering-id> --yes\nkubectl delete foreignclusters.core.liqo.io --all\nhelm uninstall liqo-consumer -n liqo --wait --timeout 10m\nkubectl delete namespace liqo my-apps\nmctl pool delete poc-gpu --yes"
+    "c": "kubectl delete namespace multicloud-extend-proxy --ignore-not-found\nkubectl -n my-apps delete -f vllm-gpu.yaml\nkubectl -n my-apps delete secret vllm-api-key\nkubectl delete namespaceoffloadings.offloading.liqo.io --all -A\nkubectl delete -f multicloud-peering.yaml --wait=false\nfor t in namespacemaps.offloading.liqo.io resourceslices.authentication.liqo.io; do\n  kubectl get $t -A -o jsonpath='{range .items[*]}{.metadata.namespace}{\" \"}{.metadata.name}{\"\\n\"}{end}' |\n    while read ns n; do kubectl -n \"$ns\" patch $t \"$n\" --type=merge -p '{\"metadata\":{\"finalizers\":null}}'; done\ndone\nmctl extend peering delete poc-gpu <peering-id> --yes\nkubectl delete foreignclusters.core.liqo.io --all\nhelm uninstall liqo-consumer -n liqo --wait --timeout 10m\nkubectl delete namespace liqo my-apps\nmctl pool delete poc-gpu --yes"
    },
    {
     "h": "Check that nothing is left",
@@ -1090,7 +1090,7 @@ const STAGES_B = [
     "in": [
      "Approve: close the AWS account"
     ],
-    "c": "cd <connection-folder>\nexport AWS_PROFILE=<profile> AWS_REGION=<region>\nmctl cloud-account destroy <cloud-account-id>"
+    "c": "cd <connection-folder>\nexport AWS_PROFILE=<profile> AWS_REGION=<region>\nmctl cloud-account terraform destroy <cloud-account-id>"
    },
    {
     "h": "Path B: remove Multicloud from an account you have",

@@ -25,8 +25,8 @@ the commands as written there.
    AWS keys. Check that a secret exists with `kubectl get secret <name> -o name` or `test -s`, never
    with `-o yaml`, `-o json` or `describe`. If the user pastes a secret, tell them to revoke it and
    make a new one.
-3. **Never run `mctl peering show` to diagnose.** The first read of a READY peering returns the
-   bundle once, and then the bundle is gone. Use `mctl peering list <pool>` (columns STATUS and
+3. **Never run `mctl extend peering show` to diagnose.** The first read of a READY peering returns the
+   bundle once, and then the bundle is gone. Use `mctl extend peering list <pool>` (columns STATUS and
    MESSAGE). Run `peering show` only after the bundle is saved (skill `multicloud-extend`, step
    `save-bundle`).
 4. **Several organizations.** If `mctl auth status` lists more than one organization, put
@@ -49,8 +49,8 @@ the pool name, the organization ID, the kubeconfig and context, the offloaded na
 ```bash
 mctl auth status                     # signed in; lists your organizations
 mctl pool show <pool>                # Status, Nodes, Cost per hour
-mctl peering list <pool>             # STATUS and MESSAGE of each peering
-mctl pool diagnose <pool>            # Multicloud's view: lifecycle, gates, bridge handshakes (mctl 0.13.0+)
+mctl extend peering list <pool>             # STATUS and MESSAGE of each peering
+mctl pool diagnose <pool>            # Multicloud's view: lifecycle, gates, bridge handshakes (mctl 0.28.0+)
 kubectl config current-context
 kubectl -n liqo get pods             # connector pods Running
 kubectl get nodes -l liqo.io/type=virtual-node -L multicloud.io/pool
@@ -65,7 +65,7 @@ Match the first bad result to a row. Then open that section of `playbook.md`.
 |---|---|---|
 | mctl stops before any answer | `Your session ended`, `You belong to several organizations`, `You are not a member of` | S1 Sign-in and organization |
 | Cloud account not ready | `mctl cloud-account list` STATUS is not `verified`; pool create gives `ACCOUNT_NOT_READY` | S2 Cloud account not verified |
-| Not enough AWS quota | pool stays without a GPU worker; `quota-plan` limit below the need | S3 Quota too low |
+| Not enough AWS quota | pool stays without a GPU worker; `quota plan` limit below the need | S3 Quota too low |
 | Pool wakes slowly or stays waking | `Status: waking` (or `provisioning`) for more than 11 minutes (normal is 8.5 to 11; escalate only after 20) | S4 Pool slow to wake |
 | Pool has no worker | `Nodes: 0` while pods wait on the virtual node | S5 Pool has no worker |
 | Peering not READY, preflight Job fails | `peering list` STATUS is not `READY`; `kubectl -n liqo wait job/...` times out | S6 Peering and preflight |
@@ -103,7 +103,7 @@ Escalate when `playbook.md` says so, or after two failed fixes.
    It collects IDs, states and log tails only, plus the public IPv4 address the pool sees for your
    cluster (`pool diagnose`, line `Source IP`): pool, pool diagnose, peerings, cloud accounts, connector pods and
    IDs, virtual nodes, NamespaceOffloading phases, workload pods and events, bridge pods, config,
-   log and events. It never reads a Secret's content, never runs `mctl peering show` and never
+   log and events. It never reads a Secret's content, never runs `mctl extend peering show` and never
    prints a bundle object. Tell the user to read the file before they send it.
 2. **Support access.** Multicloud support logs in to a pool only when an organization owner allows
    it, for a limited time:

@@ -191,7 +191,7 @@
             "Disk: 50 GB"
           ],
           "d": "This link lets your cluster use one GPU from the GPU machines. Without --gpu 1, the link gets no GPU. Write down the link number the output shows (it starts with Peering). Copy the whole line after Install command: you need it in the next step.",
-          "c": "mctl peering create poc-gpu --gpu 1 --cpu-millicores 4000 --memory-mb 14336 \\\n  --pods 110 --ephemeral-storage-mb 51200",
+          "c": "mctl extend peering create poc-gpu --gpu 1 --cpu-millicores 4000 --memory-mb 14336 \\\n  --pods 110 --ephemeral-storage-mb 51200",
           "detect": "peering_created"
         },
         {
@@ -205,7 +205,7 @@
           "h": "Create the link",
           "who": "You approve",
           "d": "The output starts with Peering and a number: write it down. It also shows an Install command line. Copy that line for the next step.",
-          "c": "mctl peering create burst"
+          "c": "mctl extend peering create burst"
         },
         {
           "id": "install-connector",
@@ -230,9 +230,9 @@
           "who_kind": "agent",
           "h": "Save the connection file",
           "who": "You, in a terminal",
-          "d": "Multicloud gives the connection file only once, on the first read after the peering is ready. This loop waits for it and saves it. Replace <peering-id> and <pool>: poc-gpu for the GPU route, burst for the CPU route. The file must not be empty. Keep it secret: it grants access to the pool. Do not run mctl peering show by hand before the loop ends.",
-          "c": "POOL=<pool> ID=<peering-id>\n(\n  umask 077\n  while true; do\n    if mctl peering show \"$POOL\" \"$ID\" --json > peering.new; then\n      mv peering.new peering.json\n      jq -e '.bundle != null' peering.json >/dev/null && break\n      st=$(jq -r .status peering.json); echo \"Status: $st\"\n      [ \"$st\" = PENDING ] || break\n    else\n      rc=$?; [ \"$rc\" -eq 3 ] || [ \"$rc\" -eq 4 ] && { echo \"mctl exit $rc: stop\"; break; }\n    fi\n    sleep 10\n  done\n  rm -f peering.new\n  jq -er '.bundle // empty' peering.json > multicloud-peering.yaml && rm peering.json\n)",
-          "g": "If the status is SUSPENDED, wake the pool (mctl pool wake poc-gpu --wait) and run the loop again. If the status is FAILED or the file is empty, revoke the peering (mctl peering revoke poc-gpu <peering-id> --yes) and ask for one GPU again.",
+          "d": "Multicloud gives the connection file only once, on the first read after the peering is ready. This loop waits for it and saves it. Replace <peering-id> and <pool>: poc-gpu for the GPU route, burst for the CPU route. The file must not be empty. Keep it secret: it grants access to the pool. Do not run mctl extend peering show by hand before the loop ends.",
+          "c": "POOL=<pool> ID=<peering-id>\n(\n  umask 077\n  while true; do\n    if mctl extend peering show \"$POOL\" \"$ID\" --json > peering.new; then\n      mv peering.new peering.json\n      jq -e '.bundle != null' peering.json >/dev/null && break\n      st=$(jq -r .status peering.json); echo \"Status: $st\"\n      [ \"$st\" = PENDING ] || break\n    else\n      rc=$?; [ \"$rc\" -eq 3 ] || [ \"$rc\" -eq 4 ] && { echo \"mctl exit $rc: stop\"; break; }\n    fi\n    sleep 10\n  done\n  rm -f peering.new\n  jq -er '.bundle // empty' peering.json > multicloud-peering.yaml && rm peering.json\n)",
+          "g": "If the status is SUSPENDED, wake the pool (mctl pool wake poc-gpu --wait) and run the loop again. If the status is FAILED or the file is empty, revoke the peering (mctl extend peering delete poc-gpu <peering-id> --yes) and ask for one GPU again.",
           "detect": "peering_ready",
           "in": [
             {
@@ -451,7 +451,7 @@
           "who": "You approve; the agent runs it. Multicloud makes the key and saves it in your cluster. Nobody sees it.",
           "d": "The bridge key lets the bridge sign in to Multicloud. Multicloud makes it for you and saves it in your cluster, in the namespace multicloud-extend-proxy, so you never copy it. The key can only run this bridge. It is not shown on screen, not printed and not written to a file. You need to be an owner of your Multicloud organization. It runs after the bridge file is applied, because the key is saved in the namespace that file creates. Run it with --replace only when you want a new key: the old key then keeps working until you revoke it in the console.",
           "c": "mctl extend proxy-key create --pool <pool> --kube-context <context>",
-          "g": "Not signed in: run mctl auth login first. Several organizations: add --org <org>. Needs mctl 0.12.0 or later (mctl --version). <context> is the context from the cluster check (kubectl config current-context)."
+          "g": "Not signed in: run mctl auth login first. Several organizations: add --org <org>. Needs mctl 0.28.0 or later (mctl --version). <context> is the context from the cluster check (kubectl config current-context)."
         },
         {
           "id": "proxy-check",
@@ -507,7 +507,7 @@
           "in": [
             "Confirm delete"
           ],
-          "c": "kubectl delete namespace multicloud-extend-proxy --ignore-not-found\nkubectl -n my-apps delete -f vllm-gpu.yaml\nkubectl -n my-apps delete secret vllm-api-key\nkubectl delete namespaceoffloadings.offloading.liqo.io --all -A\nkubectl delete -f multicloud-peering.yaml --wait=false\nfor t in namespacemaps.offloading.liqo.io resourceslices.authentication.liqo.io; do\n  kubectl get $t -A -o jsonpath='{range .items[*]}{.metadata.namespace}{\" \"}{.metadata.name}{\"\\n\"}{end}' |\n    while read ns n; do kubectl -n \"$ns\" patch $t \"$n\" --type=merge -p '{\"metadata\":{\"finalizers\":null}}'; done\ndone\nmctl peering revoke poc-gpu <peering-id> --yes\nkubectl delete foreignclusters.core.liqo.io --all\nhelm uninstall liqo-consumer -n liqo --wait --timeout 10m\nkubectl delete namespace liqo my-apps\nmctl pool delete poc-gpu --yes",
+          "c": "kubectl delete namespace multicloud-extend-proxy --ignore-not-found\nkubectl -n my-apps delete -f vllm-gpu.yaml\nkubectl -n my-apps delete secret vllm-api-key\nkubectl delete namespaceoffloadings.offloading.liqo.io --all -A\nkubectl delete -f multicloud-peering.yaml --wait=false\nfor t in namespacemaps.offloading.liqo.io resourceslices.authentication.liqo.io; do\n  kubectl get $t -A -o jsonpath='{range .items[*]}{.metadata.namespace}{\" \"}{.metadata.name}{\"\\n\"}{end}' |\n    while read ns n; do kubectl -n \"$ns\" patch $t \"$n\" --type=merge -p '{\"metadata\":{\"finalizers\":null}}'; done\ndone\nmctl extend peering delete poc-gpu <peering-id> --yes\nkubectl delete foreignclusters.core.liqo.io --all\nhelm uninstall liqo-consumer -n liqo --wait --timeout 10m\nkubectl delete namespace liqo my-apps\nmctl pool delete poc-gpu --yes",
           "detect": "cleanup"
         },
         {
@@ -527,7 +527,7 @@
           "in": [
             "Approve: close the AWS account"
           ],
-          "c": "cd <connection-folder>\nexport AWS_PROFILE=<profile> AWS_REGION=<region>\nmctl cloud-account destroy <cloud-account-id>",
+          "c": "cd <connection-folder>\nexport AWS_PROFILE=<profile> AWS_REGION=<region>\nmctl cloud-account terraform destroy <cloud-account-id>",
           "optional": true
         },
         {
