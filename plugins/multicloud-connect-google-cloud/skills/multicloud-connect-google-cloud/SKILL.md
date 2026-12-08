@@ -29,7 +29,7 @@ The server does not change the path: with a shell, still use `mctl`, not the MCP
    multicloud.io (Account → API keys) and make a new one. The user signs in or stores a key
    themselves, in their own terminal (step 2).
 2. **Never handle the connect code.** Do not run `mctl cloud-account token` (it prints the code;
-   that command is for people who apply by hand). `mctl cloud-account apply` gets the code and
+   that command is for people who apply by hand). `mctl cloud-account terraform apply` gets the code and
    gives it to Terraform without showing it. Never read `~/.config/multicloud/credentials`, never
    print environment variables (`env`, `printenv`, `set`), and never run `tofu`/`terraform`
    `output`, `show` or `state` in the connection folder: `mctl` runs Terraform for you.
@@ -115,7 +115,7 @@ Run these and report what is missing, with the install line:
 
 | Check | If missing |
 |---|---|
-| `mctl --version` | `uv tool install multicloud-cli` (or `pipx install multicloud-cli`); skill `multicloud-workstation` installs every tool |
+| `mctl --version` (0.28.0 or later) | `uv tool install multicloud-cli` (or `pipx install multicloud-cli`); skill `multicloud-workstation` installs every tool |
 | `tofu version` or `terraform version` (1.6 or later; `mctl` uses `tofu` when both exist) | OpenTofu: https://opentofu.org/docs/intro/install/ |
 | `curl --version` | The module posts to Multicloud with `curl`. Install it with the system package manager. |
 | `gcloud --version` | Google Cloud CLI: https://cloud.google.com/sdk/docs/install (macOS: `brew install --cask gcloud-cli`). |
@@ -292,7 +292,7 @@ A result you cannot read with certainty is not a stop: show it to the user and l
 ## Step 7: Plan, ask, apply
 
 ```bash
-mctl cloud-account apply <n> --dir <dir> --plan-only
+mctl cloud-account terraform apply <n> --dir <dir> --plan-only
 ```
 
 Read the plan and tell the user, in a few lines, what it creates in their Google Cloud:
@@ -310,7 +310,7 @@ Then ask: "Create this new Google Cloud project for Multicloud, billed to <billi
 a clear yes:
 
 ```bash
-mctl cloud-account apply <n> --dir <dir> --yes
+mctl cloud-account terraform apply <n> --dir <dir> --yes
 ```
 
 This issues the connect code, runs the apply (a new project takes two to five minutes), and waits
@@ -356,7 +356,7 @@ wording of Google and Terraform errors changes between versions. Then:
 | `constraints/gcp.resourceLocations` | An organization policy blocks a location. | The administrator allows it, or the user limits `regions`. |
 | `A Project ID … already exists` (or HTTP 409 on `google_project`) | The project exists, but this folder's state does not know it. | Find the folder with the state (rule 5). Do not change `project_id`. |
 | `post-back failed (HTTP status: …)` | The access exists, but the module could not reach Multicloud. | Check the network to the Multicloud API, then offer to apply again (step 7, a new question): it posts again with a new code. Never run the printed `mctl cloud-account connect` yourself (rule 2); the user may run it in their own terminal after `mctl cloud-account token <n>`. |
-| A prompt for `var.multicloud_connect_token`, or `No value for required variable` | Terraform ran without `mctl`. | Run it only through `mctl cloud-account apply`. |
+| A prompt for `var.multicloud_connect_token`, or `No value for required variable` | Terraform ran without `mctl`. | Run it only through `mctl cloud-account terraform apply`. |
 | Any other error | Quote the error line. | Do not retry more than once without the user. |
 
 `mctl cloud-account show <n>` gives the details (status, project, regions, policy version, last

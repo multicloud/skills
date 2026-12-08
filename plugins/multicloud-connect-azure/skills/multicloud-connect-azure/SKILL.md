@@ -30,7 +30,7 @@ The server does not change the path: with a shell, still use `mctl`, not the MCP
    multicloud.io (Account → API keys) and make a new one. The user signs in or stores a key
    themselves, in their own terminal (step 2).
 2. **Never handle the connect code.** Do not run `mctl cloud-account token` (it prints the code;
-   that command is for people who apply by hand). `mctl cloud-account apply` gets the code and
+   that command is for people who apply by hand). `mctl cloud-account terraform apply` gets the code and
    gives it to Terraform without showing it. Never read `~/.config/multicloud/credentials`, never
    print environment variables (`env`, `printenv`, `set`), and never run `tofu`/`terraform`
    `output`, `show` or `state` in the connection folder: `mctl` runs Terraform for you. For the
@@ -94,7 +94,7 @@ from `create_organization`, or ask the user.
    `--location`, and the tool writes it into the snippet with the `azurerm` provider block. Pass
    no `enable_opt_in_regions` or `new_account_email`. The tools cannot record the quota-request
    choice of step 5: tell the user that an organization owner allows it later
-   (`mctl cloud-account allow-quota-requests <n>`). Note `account.id`.
+   (`mctl cloud-account quota allow <n>`). Note `account.id`.
 4. **Connect** (Terraform only). The person runs `az login` as an Owner of the subscription, saves
    `terraform` as `multicloud.tf` in a new folder and keeps that folder (rule 5). In that folder
    they run `export TF_VAR_multicloud_connect_token=<connect_token>`, `terraform init` (or `tofu`),
@@ -122,7 +122,7 @@ Run these and report what is missing, with the install line:
 
 | Check | If missing |
 |---|---|
-| `mctl --version` (0.9.0 or later for Azure) | `uv tool install multicloud-cli` (or `pipx install multicloud-cli`); skill `multicloud-workstation` installs every tool. Older: `pipx upgrade multicloud-cli`. |
+| `mctl --version` (0.28.0 or later) | `uv tool install multicloud-cli` (or `pipx install multicloud-cli`); skill `multicloud-workstation` installs every tool. Older: `pipx upgrade multicloud-cli`. |
 | `tofu version` or `terraform version` (1.10 or later; `mctl` uses `tofu` when both exist) | OpenTofu: https://opentofu.org/docs/intro/install/. An older version: stop and ask the user to upgrade. |
 | `curl --version` (7.76 or later) | The module posts to Multicloud with `curl`. Upgrade it with the system package manager. |
 | `az version` | Azure CLI: https://learn.microsoft.com/cli/azure/install-azure-cli (macOS: `brew install azure-cli`). |
@@ -275,8 +275,8 @@ Ask: "Allow Multicloud to request higher Azure quotas in this subscription later
 each request?" (recommend yes: a new subscription has almost no spot quota; the CLI's own default
 is no). Only an organization owner can allow it. Yes: pass `--allow-quota-requests`; no: pass
 `--no-allow-quota-requests`. Always pass one: your shell has no terminal, and without a flag
-`mctl` takes no. The user can change it later with `mctl cloud-account allow-quota-requests <n>` or
-`revoke-quota-requests <n>`.
+`mctl` takes no. The user can change it later with `mctl cloud-account quota allow <n>` or
+`mctl cloud-account quota revoke <n>`.
 
 `create` writes `multicloud.tf` into the current directory, and a shell can lose its directory
 between commands, so make the folder and create in one command:
@@ -296,7 +296,7 @@ changes nothing in the file.
 ## Step 6: Plan, ask, apply
 
 ```bash
-mctl cloud-account apply <n> --dir <dir> --plan-only
+mctl cloud-account terraform apply <n> --dir <dir> --plan-only
 ```
 
 Read the plan and tell the user, in a few lines, what it creates in their subscription: the
@@ -313,7 +313,7 @@ the upgrade in step 7).
 Then ask: "Apply this to Azure subscription <id>?" Only after a clear yes:
 
 ```bash
-mctl cloud-account apply <n> --dir <dir> --yes
+mctl cloud-account terraform apply <n> --dir <dir> --yes
 ```
 
 This issues the connect code, runs the apply, and waits for the check (up to 15 minutes by

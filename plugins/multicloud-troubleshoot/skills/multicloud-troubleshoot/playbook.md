@@ -12,7 +12,7 @@ Several organizations: add `--org <org-id>` to every `mctl` line below (Rule 4).
 
 A line marked `# UNTESTED` was not run by the skill authors (see "Test record" at the end).
 
-`mctl pool diagnose <pool>` needs mctl 0.13.0 or later (`mctl --version`). It reads only and never
+`mctl pool diagnose <pool>` needs mctl 0.28.0 or later (`mctl --version`). It reads only and never
 wakes a pool. It shows what Multicloud's side sees: the pool lifecycle, its readiness gates, and for
 each bridge replica the WireGuard handshake as the pool sees it. With an older mctl, ask the user
 to upgrade (`uv tool upgrade multicloud-cli`, or `pipx upgrade multicloud-cli`), or skip the
@@ -89,7 +89,7 @@ mctl cloud-account verify <id>        # UNTESTED: exit 0 verified, 5 still pendi
 **Check** (files nothing):
 
 ```bash
-mctl cloud-account quota-plan <id> --region <region>
+mctl cloud-account quota plan <id> --region <region>
 ```
 
 **Good:** for a GPU pool, `ondemand-g (L-DB2E81BA): limit 4` or more (one L4 or A10G worker needs
@@ -186,10 +186,10 @@ have passed.
 
 ## S6 Peering not READY, or the preflight Job fails
 
-**Check** (never `mctl peering show` here: Rule 3)
+**Check** (never `mctl extend peering show` here: Rule 3)
 
 ```bash
-mctl peering list <pool>
+mctl extend peering list <pool>
 kubectl -n liqo get jobs | grep multicloud-peering-preflight
 helm get values liqo-consumer -n liqo -o json \
   | jq -r '.liqo.discovery.config.clusterID, .reflectionKick.remoteClusterID'
@@ -344,7 +344,7 @@ kubectl -n multicloud-extend-proxy logs deploy/extend-proxy --tail=40
 ```
 
 **Good:** both replicas `1/1 Running`; the log has a line `registered` with `proxy_id`; `pool` and
-`peering_id` in the ConfigMap match `mctl peering list <pool>` (a `READY` peering).
+`peering_id` in the ConfigMap match `mctl extend peering list <pool>` (a `READY` peering).
 
 **`pool diagnose` first.** It has one block per bridge replica (`Bridge <pod> (peering <id>):
 <status>`). `Pool handshake` is `fresh`, `stale`, `never` or `unknown`. `Source IP` is the public
@@ -540,7 +540,7 @@ pool):
 
 **Tested with `mctl` 0.12.0** (read-only, on a test organization): `auth status`, `pool list`
 (with and without `--org`, with a wrong `--org`, and with an `--org` that owns no pool: an empty table, exit 0), `pool show` and `--json`, `pool cluster`,
-`peering list` (`SUSPENDED`, `REVOKED`), `cloud-account list`, `cloud-account show`, `quota-plan`,
+`peering list` (`SUSPENDED`, `REVOKED`), `cloud-account list`, `cloud-account show`, `quota plan`,
 `ssh support list`, `overview`; the error `Your session ended`. `mctl` prints pool states in lower
 case (`hibernated`).
 

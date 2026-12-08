@@ -39,7 +39,7 @@
       "Quota requests by Multicloud: yes (recommended) or no"
      ],
      "c": "mctl cloud-account create --cloud AWS --new-account-email <email> \\\n  --opt-in-regions --allow-quota-requests",
-     "g": "This writes multicloud.tf and multicloud.auto.tfvars (the email only) in the folder: keep both. The output has a line like: Next: mctl cloud-account apply 7. The number (here 7) is your cloud-account ID, not an AWS account ID. Write it down. To see it again: mctl cloud-account list",
+     "g": "This writes multicloud.tf and multicloud.auto.tfvars (the email only) in the folder: keep both. The output has a line like: Next: mctl cloud-account terraform apply 7. The number (here 7) is your cloud-account ID, not an AWS account ID. Write it down. To see it again: mctl cloud-account list",
      "console": "/account/cloud-accounts",
      "owner_only": true,
      "optional": true
@@ -72,7 +72,7 @@
       "Quota requests by Multicloud: yes (recommended) or no"
      ],
      "c": "mctl cloud-account create --cloud AWS --account <account-id> \\\n  --opt-in-regions --allow-quota-requests",
-     "g": "The output has a line like: Next: mctl cloud-account apply 7. (The line By hand: … after it is for people who apply without mctl; skip it.) The number (here 7) is your cloud-account ID, not your AWS account ID. Write it down. To see it again: mctl cloud-account list. A disconnected (revoked) account: run the same command again; it gets a new number. Reconnect it only with the organization owner's yes.",
+     "g": "The output has a line like: Next: mctl cloud-account terraform apply 7. (The line By hand: … after it is for people who apply without mctl; skip it.) The number (here 7) is your cloud-account ID, not your AWS account ID. Write it down. To see it again: mctl cloud-account list. A disconnected (revoked) account: run the same command again; it gets a new number. Reconnect it only with the organization owner's yes.",
      "console": "/account/cloud-accounts",
      "owner_only": true,
      "optional": true
@@ -83,7 +83,7 @@
      "h": "Show the plan",
      "who": "You, or your AI",
      "d": "Replace <cloud-account-id> with the number from the register step. The plan changes nothing. Path B: it shows the IAM role and policy that OpenTofu creates in your account. Path A: it shows the new AWS account; the plan of the role can show only after the account exists.",
-     "c": "mctl cloud-account apply <cloud-account-id> --plan-only"
+     "c": "mctl cloud-account terraform apply <cloud-account-id> --plan-only"
     },
     {
      "id": "create-role",
@@ -94,7 +94,7 @@
      "in": [
       "Approve plan"
      ],
-     "c": "mctl cloud-account apply <cloud-account-id>",
+     "c": "mctl cloud-account terraform apply <cloud-account-id>",
      "detect": "cloud_account",
      "owner_only": true,
      "g": "AccessDenied on iam:CreateRole: your AWS role cannot create IAM roles. Sign in with AdministratorAccess (aws configure sso --use-device-code) and run the apply again."

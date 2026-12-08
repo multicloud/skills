@@ -220,12 +220,12 @@ mctl cloud-account list
 mctl pool list
 ```
 
-For Extend, if a pool exists: `mctl peering list <pool>`. For quota: run Step 2 of
-`multicloud-quota` (`mctl cloud-account quota-plan <cloud_account_id> --region <region>`; it files
+For Extend, if a pool exists: `mctl extend peering list <pool>`. For quota: run Step 2 of
+`multicloud-quota` (`mctl cloud-account quota plan <cloud_account_id> --region <region>`; it files
 nothing).
 
 **Live state wins over the ledger.** Correct the ledger where they differ, and say so in one line.
-Example: the ledger says `quota=waiting`, and `quota-plan` shows the on-demand G and VT limit at 4
+Example: the ledger says `quota=waiting`, and `quota plan` shows the on-demand G and VT limit at 4
 or more in the region: write `MULTICLOUD-RESULT skill=multicloud-quota status=done quota=enough
 region=<r> requests=<id> filed_by=<as before>` and continue with the next skill.
 

@@ -22,7 +22,7 @@
      "h": "Path A: read the quota through Multicloud",
      "who": "You, or your AI",
      "d": "Shows the current limit, any open request and any recent denial for each GPU quota. It files nothing. Look at L-DB2E81BA (on-demand G and VT instances). 4 or more is enough for the PoC (one g6.xlarge): skip the request. Less than 4: request 8, so that a g6.2xlarge (L4) or g5.2xlarge (A10G) also fits.",
-     "c": "mctl cloud-account quota-plan <cloud-account-id> --region us-east-1",
+     "c": "mctl cloud-account quota plan <cloud-account-id> --region us-east-1",
      "optional": true
     },
     {
@@ -34,10 +34,10 @@
      "in": [
       "Desired value: 8"
      ],
-     "c": "mctl cloud-account quota-request <cloud-account-id> --region us-east-1 \\\n  --code L-DB2E81BA --desired 8",
+     "c": "mctl cloud-account quota request <cloud-account-id> --region us-east-1 \\\n  --code L-DB2E81BA --desired 8",
      "owner_only": true,
      "optional": true,
-     "g": "If mctl says that quota requests are not allowed (consent: false), the organization owner allows them once: mctl cloud-account allow-quota-requests <cloud-account-id>. That is a separate yes. Then run the request again."
+     "g": "If mctl says that quota requests are not allowed (consent: false), the organization owner allows them once: mctl cloud-account quota allow <cloud-account-id>. That is a separate yes. Then run the request again."
     },
     {
      "id": "read-quota",
@@ -77,7 +77,7 @@
      "h": "Wait for approval",
      "who": "You, or your AI",
      "d": "This takes hours to a few days. Your AI can check every 2 hours and tell you when AWS answers. Meanwhile continue with “Prepare your cluster”, but do not create the GPU pool yet: it costs while it waits. Open request: wait. Limit 4 or more: done. Denied: tell your Multicloud contact.",
-     "c": "mctl cloud-account quota-plan <cloud-account-id> --region us-east-1",
+     "c": "mctl cloud-account quota plan <cloud-account-id> --region us-east-1",
      "detect": "quota_gpu",
      "g": "Path B, with your own AWS sign-in: aws service-quotas list-requested-service-quota-change-history-by-quota --service-code ec2 --quota-code L-DB2E81BA --region us-east-1 --query 'RequestedQuotas[].[Status,DesiredValue,Created]' --output table"
     }

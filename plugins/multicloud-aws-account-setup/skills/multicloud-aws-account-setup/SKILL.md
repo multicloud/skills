@@ -47,11 +47,11 @@ work, and you can close it later."
      works). Type the email twice; a typo creates an account with the wrong email. This writes
      `multicloud.tf` and `multicloud.auto.tfvars` in the folder (keep both).
   2. In that folder, with the **management account's** profile (for example `AWS_PROFILE=<mgmt>
-     AWS_REGION=us-east-1`), run `mctl cloud-account apply <n> --plan-only`. It shows the plan of
+     AWS_REGION=us-east-1`), run `mctl cloud-account terraform apply <n> --plan-only`. It shows the plan of
      the new AWS account (the role plan can show only after the account exists). Show the plan
      counts, then ask one yes/no that names both changes: "Create AWS account <email> and the
      Multicloud role in it?"
-  3. After the yes: `mctl cloud-account apply <n> --yes`. It creates the AWS account (a few
+  3. After the yes: `mctl cloud-account terraform apply <n> --yes`. It creates the AWS account (a few
      minutes), then the role, and waits until Multicloud verifies the account. mctl gives OpenTofu
      the connect token in the environment of that one process; nobody sees or pastes it. Do not run
      `tofu apply` by hand here: without the token, OpenTofu asks for `var.multicloud_connect_token`.

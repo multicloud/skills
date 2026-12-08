@@ -65,7 +65,7 @@ fails, a virtual node NotReady, pods Pending, `NoClusterSelected`, the bridge at
 
 1. **The bundle is read once.** The first read of a READY peering holds the connection file; the
    API deletes it in that read. Run the loop of step `save-bundle` as one script and nothing else.
-   Never run `mctl peering show` by hand before the loop ends. Never print, `cat` or copy
+   Never run `mctl extend peering show` by hand before the loop ends. Never print, `cat` or copy
    `multicloud-peering.yaml`: it grants access to the pool. Check it with `test -s` only.
 2. **The model key stays in the cluster.** Step `model-api-key` makes it with `openssl rand` inside
    the `kubectl create secret` line. Never echo it. Step `first-query` reads it into a shell
@@ -161,7 +161,7 @@ If the result is a plain answer, use the poll steps above.
    exit 3 or 4. After it: `test -s
    multicloud-peering.yaml && echo saved`. Status `SUSPENDED`: the pool hibernates or wakes;
    `mctl pool wake <pool> --wait`, then run the loop again. Empty, or status FAILED: revoke
-   (`mctl peering revoke <pool> <peering-id> --yes`, ask first) and create a new peering.
+   (`mctl extend peering delete <pool> <peering-id> --yes`, ask first) and create a new peering.
 4. `apply-bundle` (ask): the preflight Job is `multicloud-peering-preflight-<pool-slug>-<consumer-cluster-id>`.
    The slug is the `reflectionKick.remoteClusterID` value of the install command; the consumer
    cluster ID (`c-` and 8 hex characters) is its `clusterID` value. It is not the peering ID.
