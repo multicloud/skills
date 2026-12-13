@@ -457,7 +457,7 @@ a local name. Go MCP servers refuse exactly that (DNS rebinding protection): the
 curl -sS -i -X POST https://<public-host>/<mcp-path> \
   -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"check","version":"1"}}}'  # UNTESTED against a pool
-mctl app logs --json --tail 200          # UNTESTED against a pool. Skipper app, in the folder of the app
+mctl app logs --json --tail 200  # UNTESTED against a pool. Skipper app, in the folder of the app
 ```
 
 **Bad:** `403` and `Forbidden: invalid Host header "<name>"`. `<name>` is the `Host` that the app
@@ -511,7 +511,8 @@ An image that the customer cannot change: go-sdk reads
 `MCPGODEBUG=disablelocalhostprotection=1` from the environment (this removes the protection; say
 so). Tested with 1.7.0 only; the source shows it in 1.4.0 to 1.7.x and not in 1.8.0 and later. For other versions, escalate.
 
-Then deploy again (Skipper: `mctl app up --json`) and run the check again.
+Then deploy again (Skipper: `mctl app up --json`; the `mctl app` commands need mctl 0.33.1 or
+later) and run the check again.
 
 **Escalate:** the app log shows no refused request, or the `403` stays although the quoted name is
 in the list.
