@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "multicloud-troubleshoot",
-  "description": "Find out why Multicloud Extend, a pool or a public app misbehaves with only your own access (kubectl, mctl, AWS CLI): symptom, checks, fix, read-only by default, and a support bundle without secrets when Multicloud must help.",
+  "description": "Diagnose any Multicloud failure with your own access only, on every door (mctl, skipper, MCP tools, web console, Claude plugins): sign-in, organizations, API keys, cloud accounts, quota, billing, pools, Extend, Skipper apps, the Advisor and MCP OAuth. Read-only by default; prepares a support bundle without secrets.",
   "version": "0.2.0",
   "author": {
     "name": "Multicloud",
@@ -17,6 +17,10 @@
     "liqo",
     "wireguard",
     "support",
-    "multicloud"
+    "multicloud",
+    "skipper",
+    "mcp",
+    "quota",
+    "billing"
   ]
 }

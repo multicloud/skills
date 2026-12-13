@@ -119,5 +119,8 @@ compose file, and the command that failed. Do not try other routes or raw API ca
 Then load the skill `multicloud-troubleshoot` (no skill support: `get_skill("multicloud-troubleshoot")`,
 then `get_skill("multicloud-troubleshoot", file="reference/skipper.md")`). Find the error code in
 its symptom table and follow that case. If the case says to contact support, collect a bundle with
-`scripts/support-bundle.sh --app <app> --no-cluster` from that skill. The bundle never holds app
+`scripts/support-bundle.sh --app <app> --no-cluster` from that skill. Without the plugin, download
+the script from
+`https://raw.githubusercontent.com/multicloud/skills/main/plugins/multicloud-troubleshoot/skills/multicloud-troubleshoot/scripts/support-bundle.sh`
+and read it before you run it. The bundle never holds app
 logs or secret values.

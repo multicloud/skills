@@ -4,7 +4,7 @@ This file covers Multicloud Extend: wake, no worker, peering (limit 10), preflig
 Placeholders: `<pool>` pool name, `<org-id>` organization ID, `<slug>` pool slug (the `multicloud.io/pool` label of the virtual node), `<ns>` offloaded namespace (default `my-apps`), `<id>` cloud-account ID, `<peering-id>` peering ID, `<consumer-id>` the `c-` ID of a connector, `<ctx>` kubectl context, `<fqdn>` hostname, `<join-number>` number of a join.
 Several organizations: add --org <org-id> to every mctl line (SKILL.md Rule 4).
 Texts match mctl 0.34.0. A line marked UNTESTED was not run by the skill authors.
-Pool, bridge and peering checks read only. `mctl pool diagnose <pool>` needs mctl 0.13.0 or later (`mctl --version`). `mctl extend peering ...` and `mctl extend ingress ...` need mctl 0.28.0 or later. With an older mctl, run `uv tool upgrade multicloud-cli` or `pipx upgrade multicloud-cli`.
+Pool, bridge and peering checks read only. Use mctl 0.28.0 or later (`mctl --version`): the API refuses an older mctl with HTTP 426 (see reference/access.md S20). With an older mctl, run `uv tool upgrade multicloud-cli` or `pipx upgrade multicloud-cli`.
 Error lines of mctl have the form `Error: <CODE>: <message>`. Exit codes: 0 ok, 1 other, 2 usage, 3 sign-in, 4 not found, 5 timeout, 6 gone.
 
 | Case | You see (first sign) | Door |
@@ -839,6 +839,8 @@ Add the output of `mctl extend ingress show <pool>`.
 ---
 
 ## S111 Pool delete refused
+
+For `--yes` and the MCP `confirm_token`, see reference/pools.md S92.
 
 **You see**
 - mctl, MCP: `POOL_HAS_PEERINGS`: `The pool has N peering(s) that are PENDING, READY or FAILED. Revoke them first (DELETE .../peerings/{peering_id}), then delete the pool.`

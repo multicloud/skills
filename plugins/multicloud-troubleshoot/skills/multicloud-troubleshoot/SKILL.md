@@ -134,7 +134,10 @@ Escalate when the case says so (its **Escalate** part), or after two failed fixe
    `MULTICLOUD_API_KEY` is set (never its value), the overview, the billing state, the cloud
    accounts and the open support consents. It never reads a Secret's content, never runs
    `mctl extend peering show`, never prints a bundle object, never collects app logs or secret
-   values, and removes tokens it finds. Tell the user to read the file before they send it.
+   values, and masks text shaped like a key or token (`mca_` keys, Bearer tokens, JWTs). With
+   `--pool` it also holds the pool and `pool diagnose` (with the public IPv4 address the pool sees
+   for your cluster), the peerings, and from your cluster the connector IDs, the virtual nodes,
+   the pod names and events of the offloaded namespace, and the last bridge log lines. Tell the user to read the file before they send it.
 2. **Support access** (pools only). Multicloud support logs in to a pool only when an organization
    owner allows it, for a limited time:
    - Console: open the pool, tab **Settings**, card **Support access**, choose a time, click

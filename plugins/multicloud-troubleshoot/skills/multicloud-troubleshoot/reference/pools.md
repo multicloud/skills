@@ -366,6 +366,8 @@ Escalate when the image meets the rules and the finding stays. Run `bash <skill-
 
 ## S92 Pool delete refused
 
+For `POOL_HAS_PEERINGS` on an Extend pool, also see reference/extend.md S111.
+
 **You see**
 - mctl without a terminal: `Error: Refusing to delete without confirmation. Run again with --yes.`
 - 409 `POOL_HAS_PEERINGS`: `The pool has N peering(s) that are PENDING, READY or FAILED. Revoke them first ..., then delete the pool.`

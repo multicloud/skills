@@ -54,7 +54,7 @@ mkdir -p "$(dirname "$OUT")"
 
 if [ -z "$ORG" ] && [ -z "${MULTICLOUD_ORG:-}" ]; then
   orgs="$(mctl auth status 2>/dev/null | sed -n 's/^Organizations: //p')"
-  [ -n "$orgs" ] || { echo "mctl lists no organization (not signed in?). Run mctl auth login, or pass --org <org-id>." >&2; exit 2; }
+  [ -n "$orgs" ] || echo "mctl lists no organization (not signed in, or the API key is refused). The bundle records the errors; pass --org <org-id> if you know it." >&2
   case "$orgs" in
     *,*) echo "You belong to several organizations ($orgs). Run again with --org <org-id>." >&2; exit 2 ;;
   esac
@@ -82,7 +82,7 @@ run() {  # run <title> <command...>: print the command, then its output (stdout 
   run "sign-in"                   sh -c "mctl auth status | grep -E '^(API URL|Method|Organizations):'"
   printf '\n### environment\nMULTICLOUD_API_KEY %s\nMULTICLOUD_ORG %s\nMULTICLOUD_API_URL %s\n' \
     "$([ -n "${MULTICLOUD_API_KEY:-}" ] && echo set || echo 'not set')" \
-    "${MULTICLOUD_ORG:-(not set)}" "${MULTICLOUD_API_URL:-(not set)}"
+    "${MULTICLOUD_ORG:-(not set)}" "${MULTICLOUD_API_URL:-(not set)}" | scrub
   run "overview"                  "${MCTL[@]}" overview
   run "payment gate"              "${MCTL[@]}" billing
   run "cloud accounts"            "${MCTL[@]}" cloud-account list
@@ -124,6 +124,11 @@ run() {  # run <title> <command...>: print the command, then its output (stdout 
     run "bridge key Secret present" kubectl -n multicloud-extend-proxy get secret extend-proxy-api-key -o name
     run "bridge log"                kubectl -n multicloud-extend-proxy logs deploy/extend-proxy --tail=40
     run "bridge events"             kubectl -n multicloud-extend-proxy get events --sort-by=.lastTimestamp -o custom-columns=TIME:.lastTimestamp,REASON:.reason,OBJECT:.involvedObject.name,MESSAGE:.message
+  fi
+  if [ -n "$POOL" ] && [ "$CLUSTER" = 1 ] && ! kubectl config current-context >/dev/null 2>&1; then
+    printf '\n### cluster checks\nskipped: no kubectl context\n'
+  elif [ -n "$POOL" ] && [ "$CLUSTER" = 0 ]; then
+    printf '\n### cluster checks\nskipped: --no-cluster\n'
   fi
 } > "$OUT"
 
