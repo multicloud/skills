@@ -222,8 +222,8 @@ Notes for the user:
   `connection refused` in the proxy log. nginx needs `listen [::]:80;` and vLLM needs `--host ::`
   (the bundled vLLM manifest has it).
 
-For any of these, skill `multicloud-troubleshoot` (section S10 for the bridge, S11 for
-`proxy-test`) has the checks in order and the support bundle.
+For any of these, skill `multicloud-troubleshoot` (file `reference/extend.md`, case S10 for the
+bridge, S11 for `proxy-test`) has the checks in order and the support bundle.
 
 If the user declines the proxy: say that a pod in the cluster calling a pod on the pool will not
 work, and record `proxy=skipped`. If the check fails and cannot be fixed, record `proxy=blocked`
