@@ -63,15 +63,15 @@ serves every skill named below (`skills/list` and `skills/get`, the resource
 | `multicloud-extend` | Extend door: cluster checks, pool, peering, first workload, cleanup | `pool`, `peering_id`, `consumer_cluster_id`, `first_run` |
 | `multicloud-ci-pool` | CI runners door | `pool`, `github_app`, `first_job` |
 | `multicloud-advisor` | Optional Extend stage (workloads and cost check, after the cluster checks) | (route only) |
-| `multicloud-troubleshoot` | Any stage that fails or times out: pool wake, workers, peering, virtual node, bridge, quota, cloud account | `symptom`, `fixed`, `bundle` |
+| `multicloud-troubleshoot` | Any stage that fails or times out, on any door (mctl, skipper, MCP, console): sign-in, cloud account, quota, payment gate, pool, Extend, Skipper app, Advisor | `symptom`, `fixed`, `bundle` |
 
 **Find a skill.** If the Multicloud MCP server is connected, load the skill from the server (see
 above). If your agent has the skill installed as a plugin, use it by name. Otherwise read its
 `SKILL.md` from this repository at the release tag in the table at the end, from
 `https://raw.githubusercontent.com/multicloud/skills/<tag>/plugins/<skill>/skills/<skill>/SKILL.md`,
 and the files it names from the same folder (`flows/*.json`, `assets/vllm-gpu.yaml` for
-`multicloud-extend`, and `playbook.md` and `scripts/support-bundle.sh` for
-`multicloud-troubleshoot`). If the tag answers 404 (not released yet), use `main` instead of the tag and
+`multicloud-extend`, and `reference/<area>.md` (the area files that its `SKILL.md` names) and
+`scripts/support-bundle.sh` for `multicloud-troubleshoot`). If the tag answers 404 (not released yet), use `main` instead of the tag and
 tell the user so. (`flows/doors.json` and the step fields `detect`, `optional`, `console`, `d_human`
 are for the multicloud.io console; ignore them. Object-form `in[]` items have a `label`. A step with
 `doors` belongs only to those doors: skip it on any other door.) Never copy its text into this conversation as your own
@@ -318,4 +318,4 @@ ledger.
 | `multicloud-extend` | `multicloud-extend--v0.2.2` |
 | `multicloud-ci-pool` | `multicloud-ci-pool--v0.1.0` |
 | `multicloud-advisor` | the newest `multicloud-advisor--v*` tag |
-| `multicloud-troubleshoot` | `multicloud-troubleshoot--v0.1.1` |
+| `multicloud-troubleshoot` | `multicloud-troubleshoot--v0.2.0` |

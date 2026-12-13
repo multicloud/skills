@@ -115,3 +115,9 @@ Only after the user confirms by name: `mctl app down --app <app> --yes --json`.
 
 Show the user the last JSON `errors[]` as is (it has no secret values), what you changed in the
 compose file, and the command that failed. Do not try other routes or raw API calls.
+
+Then load the skill `multicloud-troubleshoot` (no skill support: `get_skill("multicloud-troubleshoot")`,
+then `get_skill("multicloud-troubleshoot", file="reference/skipper.md")`). Find the error code in
+its symptom table and follow that case. If the case says to contact support, collect a bundle with
+`scripts/support-bundle.sh --app <app> --no-cluster` from that skill. The bundle never holds app
+logs or secret values.

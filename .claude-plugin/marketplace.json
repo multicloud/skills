@@ -144,13 +144,17 @@
     {
       "name": "multicloud-troubleshoot",
       "source": "./plugins/multicloud-troubleshoot",
-      "description": "Diagnose Multicloud Extend and pools with your own access only: pool wake, workers, peering, virtual node, NamespaceOffloading, the extend-proxy bridge (including blocked UDP 51820), quota, cloud account, and a public app that answers 403 on its Host name. Read-only by default; prepares a support bundle without secrets.",
+      "description": "Diagnose any Multicloud failure with your own access only, on every door (mctl, skipper, MCP tools, web console, Claude plugins): sign-in, organizations and API keys, mctl versions (HTTP 426), cloud accounts, regions and Terraform state, quota, the payment gate, Kubernetes, CI and Knative pools, Extend (wake, peering, virtual node, bridge), Skipper apps (deploy, release, host budget, secrets, GitHub deploys), the Advisor, and MCP OAuth. Read-only by default; prepares a support bundle without secrets.",
       "category": "infrastructure",
       "tags": [
         "kubernetes",
         "troubleshooting",
         "extend",
         "liqo",
+        "skipper",
+        "mcp",
+        "quota",
+        "billing",
         "support"
       ],
       "strict": true
