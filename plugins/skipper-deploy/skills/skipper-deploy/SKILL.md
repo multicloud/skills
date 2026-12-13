@@ -1,13 +1,15 @@
 ---
 name: skipper-deploy
-description: Use when someone wants to deploy, update, check, inspect or remove a Docker Compose app on Multicloud (Skipper) - for example "deploy this compose file", "put this app online and give me the URL", "why does my deploy fail", "show the logs of my app", "set a secret or a registry token for my app", or "take my app down". Drives mctl up, doctor, ps, logs, down and secret with --json.
+description: Use when someone wants to deploy, update, check, inspect or remove a Docker Compose app on Multicloud (Skipper) - for example "deploy this compose file", "put this app online and give me the URL", "why does my deploy fail", "show the logs of my app", "set a secret or a registry token for my app", or "take my app down". Drives mctl app up, doctor, ps, logs, down and secret (the same as the skipper command) with --json.
 ---
 
 # Deploy a Compose app with Skipper
 
 Skipper runs a Docker Compose file on a Multicloud pool of the user's organization. One public
-service gets an HTTPS URL. You drive it with `mctl` only. Every command below takes `--json`
-and never asks a question when there is no terminal, so you can run each one yourself.
+service gets an HTTPS URL. You drive it with `mctl` only. The app commands are under `mctl app`; the
+`skipper` command that comes with `mctl` is the same (`skipper up` = `mctl app up`).
+Every command below takes `--json` and never asks a question when there is no terminal, so you can
+run each one yourself.
 
 ## Rules
 
@@ -23,13 +25,13 @@ and never asks a question when there is no terminal, so you can run each one you
   you use, wait, then run your command again.
 - **Fix what the check names, nothing else.** Each finding has `code`, `field`, `expected`, `got`,
   `fix` and `next.command`. Change the compose file the way `fix` says, then check again.
-- **Ask before `mctl down`, before `secret delete`, and before a change the user did not ask for**
+- **Ask before `mctl app down`, before `secret delete`, and before a change the user did not ask for**
   (a different image, a removed service). Say what will change.
 - Never edit the user's application code. Only the compose file, and only for a finding.
 
 ## Before you start
 
-1. `mctl --version` must print 0.28.0 or later. Older or missing: `uv tool install multicloud-cli`
+1. `mctl --version` must print 0.33.1 or later. Older or missing: `uv tool install multicloud-cli`
    (or `pipx install multicloud-cli`), or `uv tool upgrade multicloud-cli`.
 2. Sign-in: an API key of the organization with the Deploy (`deploy`) access, in `MULTICLOUD_API_KEY`
    or stored with `mctl auth login --api-key`. A browser sign-in (`mctl auth login`) can deploy only
@@ -54,8 +56,8 @@ no `${VAR}`, no `include`, no `env_file`.
 | 1 | A check stopped it, or the release failed | Read `errors[]` (or `check.findings`), fix, run again |
 | 2 | Wrong options, or no compose file | Fix the command |
 | 3 | Not signed in, or the key lacks `deploy` | Tell the user; stop |
-| 4 | No such app, secret or pool | Check the name (`mctl ps --all-apps --json`) |
-| 5 | Not done yet: timeout, or another release is in flight | Wait 30 s, then `mctl ps --json` |
+| 4 | No such app, secret or pool | Check the name (`mctl app ps --all-apps --json`) |
+| 5 | Not done yet: timeout, or another release is in flight | Wait 30 s, then `mctl app ps --json` |
 
 ## Deploy
 
@@ -64,7 +66,7 @@ no `${VAR}`, no `include`, no `env_file`.
    - `check.stops` is 0: go on. Notices do not block; tell the user about them in one line each.
    - Stops: for each finding apply `fix` to the compose file, or run `next.command` when it is a
      `mctl` command. Run `doctor` again. After 3 rounds with the same finding, stop and show it.
-2. Deploy: `mctl up --pool <pool> --json` (the first deploy; later `mctl up --json`).
+2. Deploy: `mctl app up --pool <pool> --json` (the first deploy; later `mctl app up --json`).
    It waits until the release is live (default 15 minutes, `--timeout`).
 3. Report: the JSON has `app`, `urls` (`{service: url}`), `release.number` and `release.state`.
    Give the user each URL. The first request can take a few seconds while the app starts.
@@ -73,14 +75,14 @@ no `${VAR}`, no `include`, no `env_file`.
 Useful variants: `--dry-run` (check with the pool rules, apply nothing), `--preview` (deploy without
 traffic), `--app NAME` (the app name; default the top-level `name:` of the file, else the folder).
 
-A failed release (`release.state` `failed`): read `release.error_code`, then `mctl logs --json --tail 200`
-and `mctl ps --json`. A pull error usually means a private image: see Secrets.
+A failed release (`release.state` `failed`): read `release.error_code`, then `mctl app logs --json --tail 200`
+and `mctl app ps --json`. A pull error usually means a private image: see Secrets.
 
 ## Status and logs
 
-- `mctl ps --json`: `app` (live release number, pool) and `release.services[]` (kind, image, ready,
-  traffic, url). `mctl ps --all-apps --json`: every app of the organization.
-- `mctl logs [SERVICE..] --json --tail 200`: NDJSON, one object per line. A log line is
+- `mctl app ps --json`: `app` (live release number, pool) and `release.services[]` (kind, image, ready,
+  traffic, url). `mctl app ps --all-apps --json`: every app of the organization.
+- `mctl app logs [SERVICE..] --json --tail 200`: NDJSON, one object per line. A log line is
   `{service, pod, time, line}`; a notice is `{event, ...}`. `--since 10m` limits the time.
   Do not use `-f` (follow) yourself: it runs until the user stops it.
 
@@ -98,7 +100,7 @@ mctl app secret set DB_PASSWORD
 It asks for the value without showing it. From a password manager the user may pipe it instead,
 e.g. `op read op://vault/db/password | mctl app secret set DB_PASSWORD`. Never ask the user to paste a
 value into the chat. The first secret of an app that was never deployed needs `--pool <pool>`.
-A secret applies from the next release: run `mctl up --json` after it.
+A secret applies from the next release: run `mctl app up --json` after it.
 
 A private image: the user runs `mctl app secret set --registry ghcr.io --username <user>` and types the
 registry token.
@@ -107,7 +109,7 @@ Remove: `mctl app secret delete NAME --yes --json`, after the user says yes.
 
 ## Remove the app
 
-Only after the user confirms by name: `mctl down --app <app> --yes --json`.
+Only after the user confirms by name: `mctl app down --app <app> --yes --json`.
 
 ## When you are stuck
 
