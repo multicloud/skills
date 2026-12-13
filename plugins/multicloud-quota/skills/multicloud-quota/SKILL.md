@@ -56,12 +56,13 @@ and have capacity, and say why. Do not pick a region only because it is the defa
 
 Find the AWS account: `mctl cloud-account list` (the ID column), then `mctl cloud-account show <id>` for its region list. The organization slug is on the `Organizations:` line of `mctl auth status` (ask the customer if there is more than one). Without the MCP tools, the web catalog at multicloud.io/catalog does the price comparison of step 1. Then call
 `mctl cloud-account quota plan <id> --region <r> [--region <r2> ...]` (or `get_quota_plan_data`, at most 10
-regions per call) for the candidate regions. To check every region of the account, run
+regions per call) for the candidate regions. To check every region Multicloud uses in the account, run
 `mctl cloud-account quota plan <id>` with no `--region` (mctl 0.34.0 or later; an older mctl asks for
 `--region`). With the MCP tools only, take `enabled_regions` from `get_cloud_account`, call once per 10
 regions and add the open requests of all answers: the cap is for the whole account. `--code <c>` (repeat)
 reads only the codes you name instead of the default four, and the API accepts only codes it knows.
-Reading files nothing. For each quota it gives:
+Open requests in other regions are not
+counted. Reading files nothing. For each quota it gives:
 
 - `current_limit`, or an `error` (a quota you could not read is not a quota that is big enough);
 - `open_request`: a request already waiting. Do not file another for the same quota;
