@@ -1,5 +1,5 @@
 # Sample app for Skipper: one public web service. Deploy it with
-#   mctl up --pool <pool> --json
+#   mctl app up --pool <pool> --json
 name: hello-skipper
 services:
   web:

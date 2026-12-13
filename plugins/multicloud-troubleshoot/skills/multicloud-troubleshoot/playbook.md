@@ -457,7 +457,7 @@ a local name. Go MCP servers refuse exactly that (DNS rebinding protection): the
 curl -sS -i -X POST https://<public-host>/<mcp-path> \
   -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"check","version":"1"}}}'  # UNTESTED against a pool
-mctl logs --json --tail 200          # UNTESTED against a pool. Skipper app, in the folder of the app
+mctl app logs --json --tail 200          # UNTESTED against a pool. Skipper app, in the folder of the app
 ```
 
 **Bad:** `403` and `Forbidden: invalid Host header "<name>"`. `<name>` is the `Host` that the app
@@ -511,7 +511,7 @@ An image that the customer cannot change: go-sdk reads
 `MCPGODEBUG=disablelocalhostprotection=1` from the environment (this removes the protection; say
 so). Tested with 1.7.0 only; the source shows it in 1.4.0 to 1.7.x and not in 1.8.0 and later. For other versions, escalate.
 
-Then deploy again (Skipper: `mctl up --json`) and run the check again.
+Then deploy again (Skipper: `mctl app up --json`) and run the check again.
 
 **Escalate:** the app log shows no refused request, or the `403` stays although the quoted name is
 in the list.
@@ -561,5 +561,5 @@ any check that needs a live pool.
 
 **S12** (2026-12-06, on a laptop, no pool): the `403` text from go-sdk 1.9.0 and mcp-go 1.7.0
 behind Knative's proxy code. The two Go examples above were built as written (go-sdk 1.9.0, mcp-go 1.7.0): `200` for the public name, the internal name and `mcp:8080`, `403` for a foreign host.
-`MCPGODEBUG` was checked with go-sdk 1.7.0. Not run: the `curl` and `mctl logs` lines against a
+`MCPGODEBUG` was checked with go-sdk 1.7.0. Not run: the `curl` and `mctl app logs` lines against a
 pool, the SSE options, `INTERNAL_HOST` with a real pool.
