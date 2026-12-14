@@ -1,6 +1,6 @@
 {
   "source": "tools/extend-proxy/deploy/extend-proxy.yaml",
-  "source_sha256": "75589f3d27770ef775f1fe96ec828b2918169d68fc094e261c4b7493c994ee55",
-  "platform_commit": "1c34b4755",
+  "source_sha256": "6a0c67a925b6710597d85a492f1726c5458ee754a7d58edaceb2c497f51252b1",
+  "platform_commit": "4cc3921f0d94fcf584b08eb95540a447d7f8186f",
   "image_tag": "0.1.2"
 }
