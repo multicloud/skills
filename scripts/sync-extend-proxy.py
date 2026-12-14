@@ -80,9 +80,10 @@ def transform(src_text, tag):
 
 def platform_commit(repo):
     try:
-        out = subprocess.run(["git", "-C", repo, "rev-parse", "--short", "HEAD"],
+        # The last commit that changed the manifest, not HEAD: --check compares this value.
+        out = subprocess.run(["git", "-C", repo, "log", "-1", "--format=%H", "--", SRC_REL],
                              capture_output=True, text=True, check=True)
-        return out.stdout.strip()
+        return out.stdout.strip() or None
     except (OSError, subprocess.CalledProcessError):
         return None
 
