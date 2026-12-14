@@ -80,7 +80,7 @@ def transform(src_text, tag):
 
 def platform_commit(repo):
     try:
-        # The last commit that changed the manifest, not HEAD: --check compares this value.
+        # The last commit that changed the manifest, not HEAD. Information only: --check ignores the value.
         out = subprocess.run(["git", "-C", repo, "log", "-1", "--format=%H", "--", SRC_REL],
                              capture_output=True, text=True, check=True)
         return out.stdout.strip() or None
@@ -130,11 +130,12 @@ def main():
         with open(asset_path, encoding="utf-8") as f:  # universal newlines: CRLF on disk is not drift
             asset_now = f.read()
     asset_ok = asset_now == generated
-    record_ok = record == new_record
+    # platform_commit is information only: a squash merge changes it, the manifest stays the same.
+    record_ok = "platform_commit" in record and {**record, "platform_commit": None} == {**new_record, "platform_commit": None}
 
     if args.check:
         if asset_ok and record_ok:
-            print(f"OK       {ASSET} matches {SRC_REL} (platform commit {new_record['platform_commit']}, image {tag})")
+            print(f"OK       {ASSET} matches {SRC_REL} (platform commit {record.get('platform_commit')}, image {tag})")
             return
         if not asset_ok:
             print(f"DRIFT    {ASSET} does not match the platform manifest")
