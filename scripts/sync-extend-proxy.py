@@ -130,11 +130,12 @@ def main():
         with open(asset_path, encoding="utf-8") as f:  # universal newlines: CRLF on disk is not drift
             asset_now = f.read()
     asset_ok = asset_now == generated
-    record_ok = record == new_record
+    # platform_commit is information only: a squash merge changes it, the manifest stays the same.
+    record_ok = {**record, "platform_commit": None} == {**new_record, "platform_commit": None}
 
     if args.check:
         if asset_ok and record_ok:
-            print(f"OK       {ASSET} matches {SRC_REL} (platform commit {new_record['platform_commit']}, image {tag})")
+            print(f"OK       {ASSET} matches {SRC_REL} (platform commit {record.get('platform_commit')}, image {tag})")
             return
         if not asset_ok:
             print(f"DRIFT    {ASSET} does not match the platform manifest")
