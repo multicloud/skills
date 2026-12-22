@@ -7,7 +7,8 @@ description: Use when someone asks how to do something in Multicloud ("how do I 
 
 Multicloud publishes customer guides through two MCP tools: `search_docs` and `get_doc`. **You**
 find the right guide, then walk the customer through it one step at a time. The guide is the
-only source of steps. This file contains none.
+only source of steps. This file contains none; it adds only facts about one field, in
+[Pool location](#pool-location).
 
 If `search_docs` or `get_doc` is missing, the customer's Multicloud MCP release is older than this
 skill. Say so and stop.
@@ -31,6 +32,34 @@ skill. Say so and stop.
    credential files or print environment variables. A link from `get_cloud_account_connect_link`
    goes to the customer to open in their browser; do not repeat it later, store it or use it yourself.
 7. Say "organization", never "team".
+
+## Pool location
+
+`location` is one expression that says where a pool may run, for example `europe-core`,
+`us or ca` or `eu and not ie`. Names are region groups, two-letter country codes, areas and
+single regions (`aws:eu-west-1`). Join them with `and`, `or` and `not`; `and` binds tighter,
+there are no parentheses, and each `or` part needs one name without `not`. It applies to pools.
+The read tool `get_locations` shows the names of each region (you may run it even if the guide
+does not list it); the region groups guide lists the groups, countries and areas. For details
+and error codes, read the pool settings guide. This table is the source for the location flag
+and argument, even if a guide does not show them. All other rules above still apply, above all
+confirmation.
+
+| Action | mctl | MCP |
+|---|---|---|
+| Set on a new pool | `mctl pool create` with `--location "eu and not ie"` | `create_pool` (not for CI pools: use mctl) with `location="eu and not ie"` |
+| Change | `mctl pool update <POOL> --location "eu and not ie"` | `update_pool` with `location="eu and not ie"` |
+| Clear | `mctl pool update <POOL> --location null` | `update_pool` with `location="null"` |
+
+- In `update_pool`, a JSON null means "not given". Only the string `"null"` clears. A cleared
+  pool has no region limit of its own (a pool on connected accounts keeps the regions of its
+  accounts), and earlier region lists do not come back.
+- `create_pool`, `update_pool` and `mctl` take location as its own argument or flag.
+  `create_extend_pool` has no `location` argument: pass `settings={"location": "eu and not ie"}`.
+- A pool with a location refuses region lists (`regions`, `exclude_regions`,
+  `settings.regions`) with `location/conflict`.
+- A new location does not stop running nodes. Nodes outside it keep running, and the answer
+  has the warning `location/nodes-outside`. Tell the customer every warning.
 
 ## Step 1: Find the guide
 
