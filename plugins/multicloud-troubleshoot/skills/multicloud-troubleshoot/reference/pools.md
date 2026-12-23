@@ -8,6 +8,7 @@ Slow wake: See reference/extend.md S4. No worker: See reference/extend.md S5. Si
 
 | Case | You see (first sign) | Door |
 |---|---|---|
+| S13 Pod with a location label stays Pending, no node in the location | `No node will be bought for this pod: location.multicloud.io/...` | kubectl, mctl |
 | S80 Pool create needs an owner sign-in | `Creating a kubernetes pool through POST /orgs/{slug}/pools needs an organization owner signed in with SSO (OAuth). An API key cannot do it.` | mctl, MCP |
 | S81 Pool create refused: account, limit or name | `CLOUD_NOT_CONNECTED`, `ACCOUNT_NOT_READY`, `KUBERNETES_POOL_LIMIT` | mctl, MCP, console |
 | S82 Pool create fails: platform capacity or network error | `system cluster has spare cpu-units on only N node(s)` or `To retry safely, run the same command with --idempotency-key <key>` | mctl |
@@ -28,6 +29,56 @@ Slow wake: See reference/extend.md S4. No worker: See reference/extend.md S5. Si
 | S97 Pod refused or Pending because of cpu-units | `cpu-units: a container requests multicloud.io/cpu-units but has no cpu request` | kubectl |
 | S98 cpu-units Auto mode, sizing or roll refused | `PLAN_REQUIRED`, `PLAN_STALE`, `POOL_ASLEEP`, `DOWNTIME_REQUIRED` | mctl, MCP |
 | S99 Support access and SSH to a node | `Your IP has no SSH access to <pool>. Run: mctl ssh <node> --yes` | mctl, console |
+
+## S13 Pod with a location label stays Pending, no node in the location
+
+For an Extend pool where the pod is Pending in your own cluster, also see reference/extend.md S5.
+
+**You see**
+- A pod with a `location.multicloud.io/*` or `multicloud.io/region` rule in `nodeSelector` or required `nodeAffinity` stays `Pending`.
+- A Warning event with the reason `MulticloudUnsatisfiable`. The message starts with `No node will be bought for this pod:`, then for example:
+  - `location.multicloud.io/<name>: '<value>' is not a value of this label`
+  - `location.multicloud.io/<name>: it is not a location label`
+  - `location.multicloud.io/<name>: no region we can buy in has this label value`
+  - `location.multicloud.io/<name>: it excludes every region we can buy in`
+  - `location.multicloud.io/<name>: the location alias versions disagree on this label while the nodes are relabelled`
+  - `the pod's constraints conflict with the constraints of cluster '<name>', so it cannot run in this cluster: ...`
+  - `no catalog listing meets the pod's constraints together with the constraints and location rules of cluster '<name>'...`
+- With several `nodeSelectorTerms`, the message can start with `none of the N required node-affinity terms can be met; first term:`.
+- Or no such event, and the pod only says `Insufficient cpu` or similar.
+- `mctl` 0.39.0 prints a note that Multicloud adds no node for location labels. The note is out of date.
+
+**Check**
+```bash
+kubectl --context <pool> get events -n <ns> --field-selector involvedObject.name=<pod>     # read the events
+kubectl --context <pool> -n <ns> get pod <pod> -o jsonpath='{.spec.nodeSelector}{"\n"}{.spec.affinity.nodeAffinity}{"\n"}'   # read the rules of the pod
+kubectl --context <pool> get nodes -L location.multicloud.io/country,location.multicloud.io/latency-group,multicloud.io/region   # where the nodes are
+mctl location affinity "<name>"       # good: YAML, no warning. bad: location/unknown-alias, or a Warning that a name has no region. Needs mctl 0.39.0 or later
+mctl pool show <pool>                 # read Status, the cost, and Location and Resolved regions when the pool has a location
+mctl cloud-account show <id>          # good: Regions covers the location. bad: the region is missing or in Pending regions
+mctl pool diagnose <pool>             # read "Provisioning breaker"
+```
+
+**Cause**
+- Normal wait: a new node is counted after 45 seconds of Pending, then it boots in a few minutes.
+- The label key or value is wrong. Values are lower case, for example `us`, not `usa`.
+- The location of the pod and the location or regions of the pool do not overlap. A pod can run only where both allow.
+- The connected cloud account does not allow the regions that the pod needs.
+- The location is valid, but no server that meets all rules is available there, or a cost limit or node limit blocks the purchase (S84).
+- The pod names a region only with `multicloud.io/region`. This key is not a location label. The platform can add a node in another region, and the pod cannot run there.
+
+**Fix**
+- Normal wait: wait 5 minutes.
+- Wrong key or value: change the manifest. Get the YAML with `mctl location affinity "<expression>"`. Ask first.
+- No overlap: change the rules of the pod, or change the pool location: `mctl pool update <pool> --location "<expression>"`. A pool location replaces the region lists of the pool. Ask first.
+- Account regions: see reference/cloud-accounts.md S47. Ask first.
+- No server: add more places to the expression with `or`, or relax another rule of the pod (GPU, size, spot). Ask first. See S83 for the breaker line and S84 for the limits.
+- Raw region label: an expression of regions only gives `multicloud.io/region` again. Add a `location.multicloud.io/*` rule, for example the country, next to the region. Ask first.
+- The labels never evict a running pod. A rule with `preferred` does not choose the region of a new node.
+- `alias versions disagree`: wait some minutes. A message about `location alias`, `location data` or `enabled region` is on the Multicloud side: wait, then escalate.
+
+**Escalate**
+Escalate when the names are valid, the pool and the account allow the region, the pool is below its limits, and the pod stays Pending for 15 minutes. Escalate also when a new node appears outside the location of the pod. Run `bash <skill-folder>/scripts/support-bundle.sh --pool <pool> --org <org-id> --ns <ns>`. Add the events output and the rules of the pod from the check above.
 
 ## S80 Pool create needs an owner sign-in
 
@@ -61,6 +112,7 @@ Escalate when the owner is signed in and the error stays. Run `bash <skill-folde
 - 422: `cloud_accounts lists at most 5 accounts`.
 - `KUBERNETES_POOL_LIMIT` (429). The default limit is 3 active Kubernetes pools for each organization. A hibernated pool counts. A deleted pool does not count.
 - 409: `organization '<slug>' already has a pool named '<name>'` and `A cluster named '{name}' already exists in this organization.`
+- 422 with a `location/...` code: the API refuses the pool location. See S86.
 - Name rule: 1 to 32 lowercase letters, digits or `-`.
 - Cost cap: the default is 0.20 USD per hour. The maximum is 50.
 
@@ -200,6 +252,14 @@ Escalate when no replacement node appears after 20 minutes and the pool is below
 - 422 settings: `unknown setting: X`, `min_servers (a) must not exceed max_servers (b)`, `max_risk 0 cannot be combined with spot_only true`, `X: not in the catalog: ...`, `X applies to Extend pools only`.
 - 503: `the pool is being updated concurrently; retry in a moment`.
 - 402 when you raise `max_servers`, `min_servers` or `max_cost_per_hour` and the organization has not passed the payment gate. See reference/quota-billing.md.
+- Pool location (create and update; `--location` needs mctl 0.40.0 or later). The API answers 422 with one of these codes:
+  - `location/unknown-alias`: `unknown location 'usa', did you mean 'us'?` (the hint is not always there) or `unknown region '<cloud>:<region>'`.
+  - `location/syntax`: the expression cannot be read, for example `expected a location name, found '(eu'`.
+  - `location/negative-only`: `each term needs at least one location without 'not'`.
+  - `location/empty`: `the location matches no region that is available here`.
+  - `location/conflict`: `location owns the region rules of the pool; do not give it together with regions or exclude_regions, and send location (null to clear it) to change a pool that has one`.
+- 422 `this pool runs on connected cloud accounts; give settings.location, not location`, or `this pool runs on cloud keys; give location at the top level, not settings.location`.
+- `location/nodes-outside` and `location/alias-empty` are warnings, not refusals. The change is saved. Tell the user each warning.
 
 **Check**
 ```bash
@@ -210,7 +270,7 @@ mctl pool show <pool>                 # good: the Settings block shows the value
 The change does not fit the pool type, the pool state, or the allowed values. The text names the wrong setting.
 
 **Fix**
-Change the command to match the text. Examples: `mctl pool update <pool> --set min_servers=0`, `mctl pool update <pool> --reset <name>`. For a revoke of peerings, See reference/extend.md. Ask first. Every update changes state. Retry a 503 after one minute.
+Change the command to match the text. Examples: `mctl pool update <pool> --set min_servers=0`, `mctl pool update <pool> --reset <name>`. For `location/unknown-alias` or `location/syntax`, check the expression with `mctl location affinity "<expression>"` (it reads only; it does not check the regions of your pool). For `location/empty`, check the regions of the pool and its cloud accounts (reference/cloud-accounts.md S47). Join names with `and`, `or` and `not`, with no parentheses. `mctl pool update` places `--location` correctly in the request. Do not send region lists with a location. To use region lists again, run `--location null` first: the pool then has no region limit of its own. For a revoke of peerings, See reference/extend.md. Ask first. Every update changes state. Retry a 503 after one minute.
 
 **Escalate**
 Escalate when the values are valid and the error stays after 2 tries. Run `bash <skill-folder>/scripts/support-bundle.sh --pool <pool> --org <org-id>`. Add the exact command and error text.

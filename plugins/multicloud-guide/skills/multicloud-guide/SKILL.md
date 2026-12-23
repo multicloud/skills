@@ -56,7 +56,12 @@ confirmation.
   pool has no region limit of its own (a pool on connected accounts keeps the regions of its
   accounts), and earlier region lists do not come back.
 - `create_pool`, `update_pool` and `mctl` take location as its own argument or flag.
-  `create_extend_pool` has no `location` argument: pass `settings={"location": "eu and not ie"}`.
+  `create_extend_pool` has no `location` argument. With `cloud_accounts`, pass
+  `settings={"location": "eu and not ie"}`. Without `cloud_accounts` (only for an organization
+  approved for Multicloud capacity), this tool cannot set a location: the API refuses
+  `settings.location`. An organization owner signed in with OAuth uses `create_pool` with
+  `type="extend"` and `location`. With an API key, create the pool, then use `update_pool` with
+  `location`.
 - A pool with a location refuses region lists (`regions`, `exclude_regions`,
   `settings.regions`) with `location/conflict`. This includes the call that clears the location:
   clear it first, then send the region lists in a second call.

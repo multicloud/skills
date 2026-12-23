@@ -2,7 +2,7 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "multicloud-guide",
   "description": "Follow any Multicloud guide with your agent: it finds the guide, checks the prerequisites, runs the steps that have a safe MCP tool after you confirm the exact call, and gives you the exact command for every other step.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "author": {
     "name": "Multicloud",
     "url": "https://multicloud.io"
