@@ -40,7 +40,8 @@ skill. Say so and stop.
 single regions (`aws:eu-west-1`). Join them with `and`, `or` and `not`; `and` binds tighter,
 there are no parentheses, and each `or` part needs one name without `not`. It applies to pools.
 The read tool `get_locations` shows the names of each region (you may run it even if the guide
-does not list it); the region groups guide lists the groups, countries and areas. For details
+does not list it; it gives one row per zone, 20 rows per page, so filter by `region` or raise
+`page_size` to 100); the region groups guide lists the groups, countries and areas. For details
 and error codes, read the pool settings guide. This table is the source for the location flag
 and argument, even if a guide does not show them. All other rules above still apply, above all
 confirmation.
@@ -57,7 +58,8 @@ confirmation.
 - `create_pool`, `update_pool` and `mctl` take location as its own argument or flag.
   `create_extend_pool` has no `location` argument: pass `settings={"location": "eu and not ie"}`.
 - A pool with a location refuses region lists (`regions`, `exclude_regions`,
-  `settings.regions`) with `location/conflict`.
+  `settings.regions`) with `location/conflict`. This includes the call that clears the location:
+  clear it first, then send the region lists in a second call.
 - A new location does not stop running nodes. Nodes outside it keep running, and the answer
   has the warning `location/nodes-outside`. Tell the customer every warning.
 
