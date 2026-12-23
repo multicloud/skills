@@ -61,7 +61,7 @@ confirmation.
   approved for Multicloud capacity), this tool cannot set a location: the API refuses
   `settings.location`. An organization owner signed in with OAuth uses `create_pool` with
   `type="extend"` and `location`. With an API key, create the pool, then use `update_pool` with
-  `location`.
+  `location`: this call needs the `org:write` scope, so check the key first.
 - A pool with a location refuses region lists (`regions`, `exclude_regions`,
   `settings.regions`) with `location/conflict`. This includes the call that clears the location:
   clear it first, then send the region lists in a second call.

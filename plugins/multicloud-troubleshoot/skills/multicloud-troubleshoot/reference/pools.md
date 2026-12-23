@@ -32,7 +32,7 @@ Slow wake: See reference/extend.md S4. No worker: See reference/extend.md S5. Si
 
 ## S13 Pod with a location label stays Pending, no node in the location
 
-For an Extend pool where the pod is Pending in your own cluster, also see reference/extend.md S5.
+This case is for Kubernetes pools. An Extend pool has no kubeconfig, and the virtual node in your own cluster has no location labels: a pod there with a required location rule stays Pending. For an Extend pool, remove the rule from the pod and set the location on the pool (`mctl pool update <pool> --location "<expression>"`). Ask first. For other Pending pods on Extend, see reference/extend.md S5.
 
 **You see**
 - A pod with a `location.multicloud.io/*` or `multicloud.io/region` rule in `nodeSelector` or required `nodeAffinity` stays `Pending`.
@@ -41,6 +41,7 @@ For an Extend pool where the pod is Pending in your own cluster, also see refere
   - `location.multicloud.io/<name>: it is not a location label`
   - `location.multicloud.io/<name>: no region we can buy in has this label value`
   - `location.multicloud.io/<name>: it excludes every region we can buy in`
+  - `location.multicloud.io/<name>: every node we buy carries this label` (the rule uses `DoesNotExist`)
   - `location.multicloud.io/<name>: the location alias versions disagree on this label while the nodes are relabelled`
   - `the pod's constraints conflict with the constraints of cluster '<name>', so it cannot run in this cluster: ...`
   - `no catalog listing meets the pod's constraints together with the constraints and location rules of cluster '<name>'...`
@@ -59,6 +60,8 @@ mctl cloud-account show <id>          # good: Regions covers the location. bad: 
 mctl pool diagnose <pool>             # read "Provisioning breaker"
 ```
 
+An event with this reason and no location text has another cause: call `get_doc` with `kubernetes-workloads` (section "Troubleshooting a Pending pod"), or open https://multicloud.io/docs/kubernetes-workloads.
+
 **Cause**
 - Normal wait: a new node is counted after 45 seconds of Pending, then it boots in a few minutes.
 - The label key or value is wrong. Values are lower case, for example `us`, not `usa`.
@@ -70,7 +73,7 @@ mctl pool diagnose <pool>             # read "Provisioning breaker"
 **Fix**
 - Normal wait: wait 5 minutes.
 - Wrong key or value: change the manifest. Get the YAML with `mctl location affinity "<expression>"`. Ask first.
-- No overlap: change the rules of the pod, or change the pool location: `mctl pool update <pool> --location "<expression>"`. A pool location replaces the region lists of the pool. Ask first.
+- No overlap: change the rules of the pod, or change the pool location: `mctl pool update <pool> --location "<expression>"`. A pool location replaces the region lists of the pool. They do not come back when you clear the location. Ask first.
 - Account regions: see reference/cloud-accounts.md S47. Ask first.
 - No server: add more places to the expression with `or`, or relax another rule of the pod (GPU, size, spot). Ask first. See S83 for the breaker line and S84 for the limits.
 - Raw region label: an expression of regions only gives `multicloud.io/region` again. Add a `location.multicloud.io/*` rule, for example the country, next to the region. Ask first.
@@ -259,7 +262,7 @@ Escalate when no replacement node appears after 20 minutes and the pool is below
   - `location/empty`: `the location matches no region that is available here`.
   - `location/conflict`: `location owns the region rules of the pool; do not give it together with regions or exclude_regions, and send location (null to clear it) to change a pool that has one`.
 - 422 `this pool runs on connected cloud accounts; give settings.location, not location`, or `this pool runs on cloud keys; give location at the top level, not settings.location`.
-- `location/nodes-outside` and `location/alias-empty` are warnings, not refusals. The change is saved. Tell the user each warning.
+- `location/nodes-outside`, `location/alias-empty` and `location/cleared` (after `--location null`) are warnings, not refusals. The change is saved. Tell the user each warning.
 
 **Check**
 ```bash
