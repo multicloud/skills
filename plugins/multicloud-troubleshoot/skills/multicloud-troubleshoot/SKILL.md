@@ -1,6 +1,6 @@
 ---
 name: multicloud-troubleshoot
-description: Use when anything in Multicloud fails and the customer wants to find out why with their own access, on any door (mctl, skipper, the Multicloud MCP tools, the web console, the Claude plugins). Covers sign-in, organizations (--org), API keys and scopes, mctl versions (HTTP 426), connecting AWS, Azure and Google Cloud accounts, regions, lost Terraform state (terraform adopt), quota and quota requests, the payment gate (402), Kubernetes, CI and Knative pools, cost cap, cpu-units, Extend (wake, peering, virtual node, extend-proxy bridge, ingress), Skipper apps (deploy, release, preview, promote, rollback, public URL, host budget, secrets, GitHub deploys, 403 invalid Host header), the Advisor, and MCP OAuth. Diagnoses read-only, proposes fixes the customer can make, and prepares a support bundle without secrets.
+description: Use when anything in Multicloud fails and the customer wants to find out why with their own access, on any door (mctl, skipper, the Multicloud MCP tools, the web console, the Claude plugins). Covers sign-in, organizations (--org), API keys and scopes, mctl versions (HTTP 426), connecting AWS, Azure and Google Cloud accounts, regions, lost Terraform state (terraform adopt), quota and quota requests, the payment gate (402), Kubernetes, CI and Knative pools, a pod that stays Pending with a location label, cost cap, cpu-units, Extend (wake, peering, virtual node, extend-proxy bridge, ingress), Skipper apps (deploy, release, preview, promote, rollback, public URL, host budget, secrets, GitHub deploys, 403 invalid Host header), the Advisor, and MCP OAuth. Diagnoses read-only, proposes fixes the customer can make, and prepares a support bundle without secrets.
 ---
 
 # Troubleshoot Multicloud
@@ -75,6 +75,7 @@ bad result to a row of the table at the top of that file.
 | `set-regions` refused, regions stay pending, or `regions = []` in `multicloud.tf` | `cloud-accounts.md` S47 |
 | The Terraform folder or state is lost; apply would create everything again | `cloud-accounts.md` S48 |
 | `Your organization has not passed the payment gate` (402), or a wake refused for payment | `quota-billing.md` S60, S61 |
+| A pod with a location label (`location.multicloud.io/*`) or `multicloud.io/region` stays `Pending`, no node in the location | `pools.md` S13 |
 | `No compose.yaml here` or `No such compose file` from `skipper` or `mctl app` | `skipper.md` S120 |
 | `pool/kind-unsupported`: an Extend or CI pool cannot host Skipper | `skipper.md` S122 |
 | `pool/knative-not-ready` | `skipper.md` S123 |
@@ -89,7 +90,7 @@ bad result to a row of the table at the top of that file.
 | mctl install and version, sign-in, organizations, API keys and scopes, 401, 403, 429, exit codes | `Your session ended`, `lacks the '<scope>' scope`, `Too many requests` | `reference/access.md` (S1, S20–S32) |
 | Connect AWS, Azure or Google Cloud; verify; regions; Terraform state; shared accounts; disconnect | account STATUS is not `verified`, `Missing permissions`, `ACCOUNT_NOT_READY` | `reference/cloud-accounts.md` (S2, S40–S56) |
 | Cloud quota and quota requests, payment gate, cost cap, egress budget, billing data, API key limit | quota limit below the need, 402, `at_cost_cap` | `reference/quota-billing.md` (S3, S60–S74) |
-| Kubernetes pools, Knative add-on, registry rules, kubeconfig, credential rotation, CI pools and the GitHub App, cpu-units, spot preemption, support access | pool `degraded`, kubectl cannot connect, a CI job stays queued | `reference/pools.md` (S80–S99) |
+| Kubernetes pools, Knative add-on, registry rules, kubeconfig, credential rotation, CI pools and the GitHub App, cpu-units, spot preemption, support access, pool location, a pod Pending with a location label | pool `degraded`, kubectl cannot connect, a CI job stays queued, `location/…`, `MulticloudUnsatisfiable` | `reference/pools.md` (S13, S80–S99) |
 | Extend: wake, worker, peering, preflight, virtual node, Pending pods, NamespaceOffloading, extend-proxy bridge, `proxy-test`, Extend ingress, pool delete | `Status: waking` too long, peering not `READY`, bridge `0/1` | `reference/extend.md` (S4–S11, S100–S112) |
 | Skipper apps: compose file, pool, host names, release, preview, promote, rollback, registry, secrets, GitHub deploys, logs | `app/…`, `release/…`, `url/…`, `secret/…` error codes | `reference/skipper.md` (S12, S120–S136) |
 | The Multicloud Advisor: install, catalog key, chart, reach, report, quota rows | a red preflight row, report `503`, coverage below 100% | `reference/advisor.md` (S140–S157) |
