@@ -27,7 +27,8 @@ run each one yourself.
   `fix` and `next.command`. Change the compose file the way `fix` says, then check again.
 - **Ask before `mctl app down`, before `secret delete`, and before a change the user did not ask for**
   (a different image, a removed service). Say what will change.
-- Never edit the user's application code. Only the compose file, and only for a finding.
+- Never edit the user's application code. Only the compose file, and only for a finding or for a location
+  that the user asked for (see Location).
 
 ## Before you start
 
@@ -85,6 +86,28 @@ and `mctl app ps --json`. A pull error usually means a private image: see Secret
 - `mctl app logs [SERVICE..] --json --tail 200`: NDJSON, one object per line. A log line is
   `{service, pod, time, line}`; a notice is `{event, ...}`. `--since 10m` limits the time.
   Do not use `-f` (follow) yourself: it runs until the user stops it.
+
+## Location (hosted pools only)
+
+When the user says where the app must run ("only in the EU", "in the US, not in Virginia"), set
+`location` in the compose file:
+
+```yaml
+x-skipper:
+  location: "europe and not gb"
+```
+
+- Join region groups, areas, country codes or `<cloud>:<region>` with `and`, `or` and `not`. No
+  parentheses. The names are on https://multicloud.io/docs/region-groups; never guess a name.
+  `doctor` stops with `location/unknown-alias` on a wrong one.
+- Always quote the value: a bare `no` (Norway) means "false" in YAML.
+- Keep a lasting location in the file: a later deploy without a location removes it. For one deploy only,
+  `mctl app up --location "europe and not gb" --json` (mctl 0.42.1 or later; `doctor` takes it too) wins over the file.
+- `location/not-hosted`: the app runs on the organization's own pool. Remove `location` from the file and the
+  command. The user can limit the pool instead: `mctl pool update <pool> --location "europe and not gb" --json`.
+  This changes every workload of the pool and replaces its region list. Before you run it, show the current
+  regions and the new location, and wait for a yes.
+- Do not add a location that the user did not ask for: it can leave fewer servers to choose from.
 
 ## Secrets
 
