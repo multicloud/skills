@@ -86,6 +86,27 @@ and `mctl app ps --json`. A pull error usually means a private image: see Secret
   `{service, pod, time, line}`; a notice is `{event, ...}`. `--since 10m` limits the time.
   Do not use `-f` (follow) yourself: it runs until the user stops it.
 
+## Location (hosted pools only)
+
+When the user says where the app must run ("only in the EU", "in the US, not in Virginia"), set
+`location` in the compose file:
+
+```yaml
+x-skipper:
+  location: "eu and not gb"
+```
+
+- Join region groups, areas, country codes or `<cloud>:<region>` with `and`, `or` and `not`. No
+  parentheses. The names are on https://multicloud.io/docs/region-groups; never guess a name.
+  `doctor` stops with `location/unknown-alias` on a wrong one.
+- Always quote the value: a bare `no` (Norway) means "false" in YAML.
+- For one deploy, `mctl app up --location "eu and not gb" --json` (mctl 0.42.1 or later; `doctor` takes it too).
+  It wins over the file. A later deploy without a location removes it, so prefer the file.
+- On the organization's own pool the check stops with `location/not-hosted`: set the location on the
+  pool (`mctl pool update <pool> --location "eu and not gb"`, which replaces its region list), after the user
+  says yes.
+- Do not add a location that the user did not ask for: it can leave fewer servers to choose from.
+
 ## Secrets
 
 The app reads a secret as an environment variable of the same name. List names: `mctl app secret list --json`
