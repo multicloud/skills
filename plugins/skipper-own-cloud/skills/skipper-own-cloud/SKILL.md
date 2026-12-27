@@ -55,8 +55,8 @@ the files; ask the user only what they do not show. Find:
 
 | Find | Why |
 |---|---|
-| Workers and schedulers: every service that takes or starts jobs, also one that has `ports` or `expose` | They must not run in both apps |
-| A scheduler or a queue consumer inside a public service | It needs a setting that turns it off, for step 4 and for the way back. No such setting and jobs that are not safe to run twice: stop and tell the user |
+| Workers and schedulers: every service without `ports` that takes or starts jobs, also one with `expose` | They must not run in both apps |
+| A scheduler or a queue consumer inside a public service. Each service with `ports` is a public service, also when its work is jobs | It needs a setting that turns it off, for step 4 and for the way back. No such setting and jobs that are not safe to run twice: stop and tell the user |
 | Jobs that run longer than 30 seconds | A worker gets 30 seconds to end when a release replaces it, whatever `stop_grace_period` says. A longer job must be safe to start again |
 | Each way that `shop` is deployed: a CI job, a script, a person | A deploy of the old Compose file after step 6 starts the old workers again |
 | Migrations at start-up, or `pre_start:` | Both apps run them against one database. They must be safe to run twice |
@@ -65,11 +65,12 @@ the files; ask the user only what they do not show. Find:
 | Services without a memory limit | The default is 256 MiB on hosted and 512 MiB on an own pool. Write the limit in the file |
 | The old host in code, webhooks, OAuth callbacks, DNS and other clients | Step 5 changes them |
 | Files or data that a service keeps on its own disk | They do not move |
-| An allowlist for the outgoing address | An own pool has no fixed outgoing address |
+| An allowlist for the outgoing address | An own pool has no fixed outgoing address. The database or an API allows only listed addresses: stop until the user has another way in |
 
 Then show the user, in one message: the steps, the four approvals, the risks that you found, and what stays the
 same. Say that the new app gets a **new URL** and that the old URL redirects until the old app is deleted. Say
-that a free app and its redirect stop after 24 hours.
+that a free app and its redirect stop after 24 hours: `expires_at` of `shop` holds the time when `shop` is a free app.
+If the plan has an open question, wait for the answer before step 2.
 
 ## Step 2: Cloud account and pool
 
@@ -128,7 +129,9 @@ A stored value cannot be read back, so each value comes from the user's vault ag
 ## Step 4: Deploy the new app without workers
 
 1. Copy the Compose file to `compose.own-cloud.yaml`. Set the top-level `name: shop-own`. Remove each worker and
-   scheduler service, `jobs:` and `x-skipper.location`. Write the memory limits. Change nothing else.
+   scheduler service, `jobs:` and `x-skipper.location`. Turn off each scheduler and consumer inside a public
+   service with the setting from step 1. Write the memory limits. For two nodes, set `x-skipper.scale` with
+   `min: 2` on the public services. Change nothing else.
 2. Check, then deploy:
 
    ```bash
@@ -138,22 +141,35 @@ A stored value cannot be read back, so each value comes from the user's vault ag
    Exit code 5 with `release/url-not-ready` is not a failure: the release is live and the certificate is on its way.
    Poll `mctl app ps --app shop-own --org acme --json` until `url_ready` is true.
 3. Test the new URL yourself: the start page, sign-in as far as you can without the user's password, a page that
-   reads the database, and the logs. The old app still serves the users.
-4. Write `own-cloud-move.md` beside the Compose file: both app names, the pool, both URLs and the steps that are
-   done. No secret values.
+   reads the database, and the logs. The logs must show no scheduler and no consumer. The old app still serves the
+   users.
+4. Write `own-cloud-move.md` beside the Compose file, and update it after each step. No secret values. It holds:
+   both app names, the pool, both URLs, the steps that are done, the schedulers that are off, the client changes
+   that are live, each paused deploy and how to start it, the release number for the way back, and the number and
+   the time of the redirect release.
 
 ## Step 5: Clients
 
-Prepare the changes first: each place that holds the old host, and a second OAuth callback beside the old one.
-Many webhook senders do not follow a redirect, so change each webhook. Prepare the files of steps 6 and 7 too, and
-check both with `--dry-run`. Find how to pause each deploy of `shop` that you listed in step 1.
+Prepare first, and change nothing yet:
 
-Then ask for **approval 3**. Show the client changes, the pause of the deploys of `shop`, the time without a worker (jobs wait between steps 6 and
-7), the checks, and the way back. After the yes, apply the changes in the way the user normally reviews and ships
-code. The user changes the consoles that you cannot reach. From here users reach the new app; the old worker still
-does the jobs of both.
+- Each place that holds the old host, and a second OAuth callback beside the old one. Many webhook senders do not
+  follow a redirect, so change each webhook.
+- `compose.redirect.yaml` for step 6, and `compose.own-cloud.workers.yaml` for step 7: a copy of
+  `compose.own-cloud.yaml` with the workers. Check both with `--dry-run`. Do not deploy them before their step.
+- How to pause each deploy of `shop` that you listed in step 1.
 
-When the last client change is live, pause every deploy of `shop`. It stays paused until step 8 or the way back.
+Then ask for **approval 3**. Show the client changes, the pause of the deploys of `shop` (from the end of this step
+to the end of step 7), the time without a worker (jobs wait between steps 6 and 7), the checks, and the way back.
+After the yes:
+
+1. Add the second OAuth callback. Ask the user to sign in on the new URL, and wait for the answer. It fails: stop
+   here. The old app still serves the users.
+2. Apply the other changes in the way the user normally reviews and ships code. The user changes the consoles that
+   you cannot reach. A change in the app or its Compose file goes into `compose.own-cloud.yaml` and
+   `compose.own-cloud.workers.yaml` too: release `shop-own` again, still without workers, and test it. From here
+   users reach the new app; the old worker still does the jobs of both.
+3. When the last client change is live, pause every deploy of `shop`. Then check that no deploy run is active or
+   waits, and that no release of `shop` is in progress.
 
 ## Step 6: Redirect the old URL and stop the old workers
 
@@ -166,6 +182,7 @@ Make `compose.redirect.yaml` from `examples/redirect.compose.yaml`:
 
 - `name: shop`, the old app.
 - One redirect service for **each public service**, with the **same service name**: the name makes the URL.
+  `NEW-HOST` is the host of the same service in `shop-own`.
 - One idle service for **each worker and scheduler**, with the **same service name**, one replica and no
   `ports` or `expose`: only then does it wait for the old one to end.
 - No other service, no `pre_start:`, no `jobs:`. Keep the digest of the image: a service without a `secrets:` list
@@ -183,7 +200,7 @@ mctl app ps --app shop --org acme --json
   old worker is gone.
 - `mctl app logs <worker> --app shop --org acme --json --tail 20` shows the idle container.
 - `curl -s -o /dev/null -w '%{http_code} %{redirect_url}' 'https://<old host>/some/path?x=1'` prints `308` and the
-  same path and query on the new host. Do this for each public service.
+  same path and query on the host of the same service in `shop-own`. Do this for each public service.
 - The old app had a scheduler or a queue consumer inside a public service: 10 minutes passed since the redirect
   release went live. An old public pod can finish its open requests for some minutes.
 
@@ -191,30 +208,49 @@ Not true after 15 minutes: do not start the new workers. Go back (below) and tel
 
 ## Step 7: Start the workers in the new app
 
-Add the workers, the schedulers and the `jobs:` to `compose.own-cloud.yaml`, as they were. Turn on a scheduler that
-you turned off. Do the check of step 6 again if time passed or a new session started since then. Then `mctl app up -f compose.own-cloud.yaml --app shop-own --pool acme-aws --org acme --json`. Check
-that each worker is ready and that its log shows a finished job. Tell the user that the switch is done, and which
-checks passed.
+1. Check that each deploy of `shop` is still paused. Do the check of step 6 again if time passed or a new session
+   started since then.
+2. `compose.own-cloud.workers.yaml` has the workers, the schedulers and the `jobs:` as they were, and turns on each
+   scheduler that you turned off. Copy it over `compose.own-cloud.yaml` and deploy:
+
+   ```bash
+   mctl app up -f compose.own-cloud.yaml --app shop-own --pool acme-aws --org acme --json
+   ```
+3. Check that each worker is ready and that its log shows a finished job. No job in the queue: a ready worker with no
+   error in its log is enough. Tell the user that no job ran yet, and check again before step 8. A failed job is a
+   failed check.
+4. Point the user's deploy job at `--app shop-own --pool acme-aws` and `compose.own-cloud.yaml`. A GitHub Actions job
+   also needs a trust for the new app: give the user `skipper github-trust set shop-own --repo <owner>/<repo>`,
+   because you cannot change a trust. When the change is live, start the job again. Tell the user that changes merged
+   in the pause go live with its first run, and check that run.
+5. Tell the user that the switch is done, which checks passed, and the time when a free `shop` and its redirect stop.
 
 ## The way back
 
 Approval 3 covers this when a check fails. Later, ask first. Until step 8 it takes minutes:
 
-1. Wait until no release of `shop` runs. If the redirect release failed, the platform put the release before it back:
-   when `mctl app ps --app shop --org acme --json` shows `<N>` as live, skip 2 and 3.
-2. If a worker, a scheduler or a consumer runs in the new app: release `shop-own` with an idle service for each
-   worker, under the same service names, and with each scheduler inside a public service turned off. Do the check of
-   step 6 on `shop-own`, with the 10 minutes, but not the redirect.
-3. `mctl app rollback <N> --app shop --org acme --json`, with the number from `own-cloud-move.md`. It brings back the
+1. Wait until no release of `shop` runs. Pause the deploy job if it already deploys `shop-own`: a run would start the
+   new workers again.
+2. If a worker, a scheduler, a consumer or a job runs in the new app: release `shop-own` without `jobs:`, with an idle
+   service for each worker under the same service name, and with each scheduler inside a public service turned off. Do
+   the check of step 6 on `shop-own`, with the 10 minutes, but not the redirect. Not true after 15 minutes: do not
+   roll back yet. Show the user the state and ask to delete `shop-own` with its secrets. After the yes:
+   `mctl app down --app shop-own --yes --org acme --json`, check that it is gone, and wait 10 minutes.
+3. If the redirect release failed, the platform put the release before it back. When
+   `mctl app ps --app shop --org acme --json` shows `<N>` as live, skip 4.
+4. `mctl app rollback <N> --app shop --org acme --json`, with the number from `own-cloud-move.md`. It brings back the
    services and the workers. It uses the newest value of each secret. If `<N>` is no longer in
    `mctl app releases --app shop --org acme --json` (the last 10), deploy the original Compose file instead.
-4. Check the old URL and the worker log. Then change the clients back and start the deploys of `shop` again.
+5. Check the old URL and the worker log. Then change the clients back, point the deploy job at `shop` and start it.
+6. Tell the user that the pool, and `shop-own` if it still exists, cost money. Ask: fix and try again, or delete both.
+   Update `own-cloud-move.md`.
 
 ## Step 8: Delete the old app
 
 Recommend some days of normal use first. Look for clients that still use the old URL, for each
-public service: `mctl app logs <service> --app shop --org acme --json --since 24h --tail 200`. The log holds methods
-and paths, no query strings. Then ask for **approval 4** and say: the old
+public service: `mctl app logs <service> --app shop --org acme --json --since 24h --tail 10000`. Count the paths with a
+filter; do not read all lines. The log holds methods and paths, no query strings. Tell the user which period the
+oldest line covers. Then ask for **approval 4** and say: the old
 app, its secrets, its URL and the way back are gone. Name the app. After the yes:
 
 ```bash
@@ -222,8 +258,9 @@ mctl app down --app shop --yes --org acme --json
 ```
 
 Check that `mctl app ps --all-apps --org acme --json` no longer shows `shop` and still shows
-`shop-own`. Change the user's deploy job and documents to `--app shop-own` and the new Compose file. Then start the
-paused deploy job. Delete `own-cloud-move.md` and `compose.redirect.yaml`.
+`shop-own`. Replace the old Compose file with the new one, or delete it: a deploy of the old file would create `shop`
+and its workers again. Change the user's documents. Delete `own-cloud-move.md`, `compose.redirect.yaml` and
+`compose.own-cloud.workers.yaml`.
 
 ## Without a shell
 
@@ -232,9 +269,10 @@ The order, the approvals and the checks are the same.
 | Step | MCP tool |
 |---|---|
 | Continue | `list_apps`, `list_org_pools`, `list_app_releases` |
-| Account | `create_cloud_account`, `get_cloud_account_connect_link`, `verify_cloud_account` |
-| Pool | `create_pool` with `type` "kubernetes", `name`, `cloud_accounts` `[{"id": <id>}]`, `max_cost_per_hour`, `location` and, for two nodes, `settings` `{"min_servers": 2}`. Then `set_pool_knative`, `get_pool_knative` |
-| Secrets | `list_app_secrets` for the names. **Do not use `set_app_secret`**: the value would be in your context. The user runs `mctl app secret set <NAME> --app shop-own --pool acme-aws --org acme`, one command for each secret, and the `--registry` command of step 3 for each private registry |
+| Plan | `get_app`, `list_app_releases` |
+| Account | `list_cloud_accounts`, `create_cloud_account`, `get_cloud_account_connect_link`, `verify_cloud_account` |
+| Pool | `create_pool` with `type` "kubernetes", `name`, `cloud_accounts` `[{"id": <id>}]`, `max_cost_per_hour`, `location` and, for two nodes, `settings` `{"min_servers": 2}`. Then `set_pool_knative`. Poll `get_pool` and `get_pool_knative` |
+| Secrets | `list_app_secrets` for the names. **Do not use `set_app_secret`**: the value would be in your context. The user needs `mctl` 0.43.0 or later and `mctl auth login`, and runs `mctl app secret set <NAME> --app shop-own --pool acme-aws --org acme`, one command for each secret, and the `--registry` command of step 3 for each private registry |
 | Check, deploy | `check_app` with `pool_id`, then `deploy_app` (`pool_id` for the first release only). Poll `get_app_release` |
 | Check of step 6 | `get_app`, `get_app_logs`. The user opens the old URL in a browser and tells you where it goes, if you cannot request it |
 | Way back | `rollback_app`, always with `release` |
