@@ -27,8 +27,8 @@ run each one yourself.
   `fix` and `next.command`. Change the compose file the way `fix` says, then check again.
 - **Ask before `mctl app down`, before `secret delete`, and before a change the user did not ask for**
   (a different image, a removed service). Say what will change.
-- Never edit the user's application code. Only the compose file, and only for a finding or for a location
-  that the user asked for (see Location).
+- Never edit the user's application code. Only the compose file, and only for a finding, for a location
+  that the user asked for (see Location), or for a size that the user agreed to (see Slices).
 
 ## Before you start
 
@@ -67,6 +67,7 @@ no `${VAR}`, no `include`, no `env_file`.
    - `check.stops` is 0: go on. Notices do not block; tell the user about them in one line each.
    - Stops: for each finding apply `fix` to the compose file, or run `next.command` when it is a
      `mctl` command. Run `doctor` again. After 3 rounds with the same finding, stop and show it.
+   - Hosted pool: count the slices and tell the user the slices and the monthly price before you deploy (see Slices).
 2. Deploy: `mctl app up --pool <pool> --json` (the first deploy; later `mctl app up --json`).
    It waits until the release is live (default 15 minutes, `--timeout`).
 3. Report: the JSON has `app`, `urls` (`{service: url}`), `release.number` and `release.state`.
@@ -86,6 +87,32 @@ and `mctl app ps --json`. A pull error usually means a private image: see Secret
 - `mctl app logs [SERVICE..] --json --tail 200`: NDJSON, one object per line. A log line is
   `{service, pod, time, line}`; a notice is `{event, ...}`. `--since 10m` limits the time.
   Do not use `-f` (follow) yourself: it runs until the user stops it.
+
+## Slices: size and price (hosted pools only)
+
+One slice is $1 a month: 256 MB of memory and 25 guaranteed cpu-units. CPU above that is free when the
+server has room, up to 1,000 cpu-units for each copy.
+Count the slices yourself before a deploy.
+
+An app goes to a hosted pool when the organization has no pool of its own: leave out `--pool` then. On the
+user's own pool these rules do not apply. Before you add, change or remove `mem_limit` or `cpus`, say what
+changes and what it costs, and wait for a yes, unless the `fix` of a finding asks for it.
+
+1. **Size by memory.** Set `mem_limit` to what the service really needs: `256m` = 1 slice, `512m` = 2, `1g` = 4.
+   A service that sets no memory gets 256 MB.
+2. **Leave out `cpus`.** On hosted Skipper, `cpus` is not a cap. It buys guaranteed CPU: `cpus: 1` = 32 slices =
+   $32 a month. Set it only when the app needs steady CPU all the time.
+3. **Count.** For each service, take the larger of `mem_limit` / 256 MB and `cpus` × 32. Round up, then multiply
+   by the maximum number of copies. Add the services together.
+   - `deploy.resources.limits.memory` and `deploy.resources.limits.cpus` count the same as `mem_limit` and
+     `cpus`, and they win when both are set. With no memory limit, `mem_reservation` sets the size.
+   - The maximum number of copies is `x-skipper.scale.<service>.max`, else `deploy.replicas`, else 1.
+   - Do not count a database service that Skipper skips.
+4. **Tell the user** the slices and the monthly price before you deploy. The minimum is $5 per organization.
+   One app of one slice is free and stops after 24 hours; set no `cpus` for it. For more slices or no
+   time limit, the user writes to support@multicloud.io, or deploys to an own pool under a new app name.
+
+Example: a website with `mem_limit: 256m` and no `cpus` is 1 slice.
 
 ## Location (hosted pools only)
 
