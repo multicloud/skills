@@ -62,7 +62,7 @@ def first_skill(query, project, model, timeout):
 
 def norm(picked):
   s = picked.split(":")[-1]
-  return s if s.startswith("multicloud-") else "none"
+  return s if s.startswith(("multicloud-", "skipper-")) else "none"
 
 
 def main():

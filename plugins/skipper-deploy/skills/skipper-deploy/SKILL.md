@@ -16,12 +16,14 @@ run each one yourself.
 - **Always pass `--json`.** stdout is then one JSON document, also on failure. Read the exit code.
 - **Never read, print, guess or write a secret value.** Not in a command line, not in a file, not
   in chat. `mctl app secret set` reads the value from stdin; the user types or pipes it (see Secrets).
+  One exception: during a move with the skill `skipper-own-cloud`, you may pipe a value from the vault that
+  the user named.
 - **Summarise, do not dump.** Do not run `docker compose config` yourself and do not print the compose
   file, a `.env` file or an `environment` value: they can hold credentials. Log lines can hold tokens
   too: quote only the few lines that explain a failure. A line that looks like a password, key or
   token: leave it out and tell the user a log line may hold a credential.
 - **`secret/not-set` (from `doctor` or `up`): do not run its `next.command`.** Only the user types
-  the value. Give the user that command (see Secrets), with the same `--app`, `-f` and `--org` that
+  the value (a move with `skipper-own-cloud` has its own vault rule). Give the user that command (see Secrets), with the same `--app`, `-f` and `--org` that
   you use, wait, then run your command again.
 - **Fix what the check names, nothing else.** Each finding has `code`, `field`, `expected`, `got`,
   `fix` and `next.command`. Change the compose file the way `fix` says, then check again.
@@ -122,13 +124,19 @@ mctl app secret set DB_PASSWORD
 
 It asks for the value without showing it. From a password manager the user may pipe it instead,
 e.g. `op read op://vault/db/password | mctl app secret set DB_PASSWORD`. Never ask the user to paste a
-value into the chat. The first secret of an app that was never deployed needs `--pool <pool>`.
+value into the chat. Only during a move with `skipper-own-cloud`, and only from the vault that the user named,
+you may run this pipe yourself. The first secret of an app that was never deployed needs `--pool <pool>`.
 A secret applies from the next release: run `mctl app up --json` after it.
 
 A private image: the user runs `mctl app secret set --registry ghcr.io --username <user>` and types the
 registry token.
 
 Remove: `mctl app secret delete NAME --yes --json`, after the user says yes.
+
+## Move the app to another pool
+
+An app stays on the pool of its first release (`app/pool-mismatch`). To move it from the hosted pool to a pool in the
+user's own cloud account, load the skill `skipper-own-cloud`.
 
 ## Remove the app
 

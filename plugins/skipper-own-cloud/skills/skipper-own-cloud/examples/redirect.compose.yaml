@@ -1,0 +1,35 @@
+# The last release of the old app: every public service redirects to the new URL, every worker is idle.
+# Change three things: the app name, the new host, and the service names (keep the names of the old app).
+name: shop
+services:
+  web: # same name as the public service of the old app, so its URL stays
+    image: nginxinc/nginx-unprivileged:1.27-alpine@sha256:65e3e85dbaed8ba248841d9d58a899b6197106c23cb0ff1a132b7bfe0547e4c0
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        cat > /tmp/nginx.conf <<'CONF'
+        pid /tmp/nginx.pid;
+        events {}
+        http {
+          log_format safe '$$request_method $$uri $$status'; # no query string: it can hold a token
+          access_log /dev/stdout safe;
+          client_body_temp_path /tmp/body;
+          proxy_temp_path /tmp/proxy;
+          fastcgi_temp_path /tmp/fastcgi;
+          uwsgi_temp_path /tmp/uwsgi;
+          scgi_temp_path /tmp/scgi;
+          server {
+            listen 8080;
+            listen [::]:8080;
+            return 308 https://NEW-HOST$$request_uri;
+          }
+        }
+        CONF
+        exec nginx -c /tmp/nginx.conf -g 'daemon off;'
+    ports: ["8080"]
+    mem_limit: 256m
+  worker: # same name as the worker of the old app, no ports: it starts only after the old worker ends
+    image: nginxinc/nginx-unprivileged:1.27-alpine@sha256:65e3e85dbaed8ba248841d9d58a899b6197106c23cb0ff1a132b7bfe0547e4c0
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["trap 'exit 0' TERM; echo idle; sleep infinity & wait"]
+    mem_limit: 256m
