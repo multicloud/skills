@@ -166,7 +166,9 @@ Prepare first, and change nothing yet:
   follow a redirect, so change each webhook.
 - `compose.redirect.yaml` for step 6, as described below.
 - `compose.own-cloud.workers.yaml` for step 7: a copy of `compose.own-cloud.yaml` with the workers.
-- Check both files with `--dry-run`. Do not deploy them before their step.
+- `compose.own-cloud.idle.yaml` for the way back: a copy of `compose.own-cloud.yaml` with one idle service for each
+  worker and scheduler, made as in the redirect file. No `jobs:`.
+- Check the three files with `--dry-run`. Do not deploy them before their step.
 - How to pause each deploy of `shop` that you listed in step 1.
 
 Make `compose.redirect.yaml` from `examples/redirect.compose.yaml`:
@@ -180,22 +182,24 @@ Make `compose.redirect.yaml` from `examples/redirect.compose.yaml`:
   gets every secret of the app.
 
 Then ask for **approval 3**. Show the client changes, the pause of the deploys of `shop` (from the end of this step
-to the end of step 7), the time without a worker (jobs wait between steps 6 and 7), the checks, and the way back.
+to the end of step 7), the time without a worker (jobs wait between steps 6 and 7, one to two minutes in
+our test), the checks, and the way back.
 After the yes:
 
 1. Add the second OAuth callback. Ask the user to sign in on the new URL, and wait for the answer. It fails: stop
    here. The old app still serves the users.
 2. Apply the other changes in the way the user normally reviews and ships code. The user changes the consoles that
-   you cannot reach. A change in the app or its Compose file goes into `compose.own-cloud.yaml` and
-   `compose.own-cloud.workers.yaml` too: release `shop-own` again, still without workers, and test it. From here
+   you cannot reach. A change in the app or its Compose file goes into the three
+   `compose.own-cloud*.yaml` files too: release `shop-own` again, still without workers, and test it. From here
    users reach the new app; the old worker still does the jobs of both.
 3. When the last client change is live, pause every deploy of `shop`. Then check that no deploy run is active or
    waits, and that no release of `shop` is in progress.
 
 ## Step 6: Redirect the old URL and stop the old workers
 
-First write the way back into `own-cloud-move.md`: `release.number` of `mctl app ps --app shop --org acme --json`.
-It must be a release with the real services. Never replace it with the number of a redirect. If the number is missing
+First write the way back into `own-cloud-move.md`: `live_release` of `mctl app ps --app shop --org acme --json`.
+It must be a release with the real services. Never replace it with the number of a redirect. After a way back and before
+a second switch, it is the number of the new live release, which has the real services again. If the number is missing
 later, find the last release before the redirect in `mctl app releases --app shop --org acme --json`, and confirm it
 with the user.
 
@@ -224,7 +228,9 @@ Not true after 15 minutes: do not start the new workers. Go back (below) and tel
 1. Check that each deploy of `shop` is still paused. Do the check of step 6 again if time passed or a new session
    started since then.
 2. `compose.own-cloud.workers.yaml` has the workers, the schedulers and the `jobs:` as they were, and turns on each
-   scheduler that you turned off. Copy it over `compose.own-cloud.yaml` and deploy:
+   scheduler that you turned off. Copy it over `compose.own-cloud.yaml` and deploy.
+   From now on nobody may deploy the old Compose file: it would start the old workers beside the new ones. Tell the
+   user, and move the old file out of the way, for example to `compose.hosted-old.yaml`:
 
    ```bash
    mctl app up -f compose.own-cloud.yaml --app shop-own --pool acme-aws --org acme --json
@@ -244,8 +250,8 @@ Approval 3 covers this when a check fails. Later, ask first. Until step 8 it tak
 
 1. Wait until no release of `shop` runs. Pause the deploy job if it already deploys `shop-own`: a run would start the
    new workers again.
-2. If a worker, a scheduler, a consumer or a job runs in the new app: release `shop-own` without `jobs:`, with an idle
-   service for each worker under the same service name, and with each scheduler inside a public service turned off. Do
+2. If a worker, a scheduler, a consumer or a job runs in the new app: deploy `compose.own-cloud.idle.yaml` to
+   `shop-own`. It has no `jobs:`, an idle service for each worker, and each scheduler inside a public service off. Do
    the check of step 6 on `shop-own`, with the 10 minutes, but not the redirect. Not true after 15 minutes: do not
    roll back yet. Show the user the state and ask to delete `shop-own` with its secrets. After the yes:
    `mctl app down --app shop-own --yes --org acme --json`, check that it is gone, and wait 10 minutes.
@@ -262,8 +268,8 @@ Approval 3 covers this when a check fails. Later, ask first. Until step 8 it tak
 
 Recommend some days of normal use first. Look for clients that still use the old URL, for each
 public service: `mctl app logs <service> --app shop --org acme --json --since 24h --tail 10000`. Count the paths with a
-filter; do not read all lines. The log holds methods and paths, no query strings. Tell the user which period the
-oldest line covers. Then ask for **approval 4** and say: the old
+filter; do not read all lines. The log holds methods and paths, no query strings. A new release
+starts a new log, so the log often begins at the redirect: tell the user the time of the oldest line. Then ask for **approval 4** and say: the old
 app, its secrets, its URL and the way back are gone. Name the app. After the yes:
 
 ```bash
@@ -272,8 +278,8 @@ mctl app down --app shop --yes --org acme --json
 
 Check that `mctl app ps --all-apps --org acme --json` no longer shows `shop` and still shows
 `shop-own`. Replace the old Compose file with the new one, or delete it: a deploy of the old file would create `shop`
-and its workers again. Change the user's documents. Delete `own-cloud-move.md`, `compose.redirect.yaml` and
-`compose.own-cloud.workers.yaml`.
+and its workers again. Change the user's documents. Delete `own-cloud-move.md`, `compose.redirect.yaml`,
+`compose.own-cloud.workers.yaml` and `compose.own-cloud.idle.yaml`.
 
 ## Without a shell
 
