@@ -52,6 +52,8 @@ def first_skill(query, project, model, timeout):
               return "read:" + c["input"]["file_path"].split("/")[-2]
             return "tool:" + c.get("name", "?")
       if ev.get("type") == "result":
+        if ev.get("is_error"):  # no sign-in, no quota: a broken run is not a "none" pick
+          raise RuntimeError(f"claude -p failed: {str(ev.get('result', ''))[:200]}")
         return "none"
   finally:
     timer.cancel()
