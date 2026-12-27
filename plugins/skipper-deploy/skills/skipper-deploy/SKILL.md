@@ -131,7 +131,8 @@ registry token.
 Remove: `mctl app secret delete NAME --yes --json`, after the user says yes.
 
 **Which service gets which secret.** With no `secrets:` list in the file, every service gets every secret of
-the app. In a file with more than one service, name each secret only in the service that needs it:
+the app. For a file with more than one service, propose to name each secret only in the service that needs it.
+Say what will change and wait for a yes:
 
 ```yaml
 services:
@@ -140,16 +141,21 @@ services:
     secrets: [STRIPE_KEY]
   worker:
     image: ghcr.io/acme/worker:1.4
-    environment:
-      DATABASE_URL:
+    secrets: [DATABASE_URL]
 secrets:
   STRIPE_KEY:
     environment: STRIPE_KEY
+  DATABASE_URL:
+    environment: DATABASE_URL
 ```
 
 - One `secrets:` list limits the whole file: a service then gets only the secrets under its own `secrets:` and
   the ones that are keys of its own `environment:`. Before you add the first list, name every stored secret
   (`mctl app secret list --json`) in the service that reads it, or that service loses it at the next release.
+  If the file does not show which service reads a secret, ask the user.
+- Each name under a service also needs its entry in the top-level `secrets:`, as in the example. Do not write a
+  bare `NAME:` under `environment:` instead: Compose fills it from the local shell or `.env` file, and that value
+  leaves the computer.
 - A name under `secrets:` is also a file, `/run/secrets/<name>`.
 - Notices, not stops: `secret/reaches-every-service` (no list) and `secret/reaches-no-service` (no service
   names that secret).
