@@ -130,6 +130,30 @@ registry token.
 
 Remove: `mctl app secret delete NAME --yes --json`, after the user says yes.
 
+**Which service gets which secret.** With no `secrets:` list in the file, every service gets every secret of
+the app. In a file with more than one service, name each secret only in the service that needs it:
+
+```yaml
+services:
+  web:
+    image: ghcr.io/acme/web:1.4
+    secrets: [STRIPE_KEY]
+  worker:
+    image: ghcr.io/acme/worker:1.4
+    environment:
+      DATABASE_URL:
+secrets:
+  STRIPE_KEY:
+    environment: STRIPE_KEY
+```
+
+- One `secrets:` list limits the whole file: a service then gets only the secrets under its own `secrets:` and
+  the ones that are keys of its own `environment:`. Before you add the first list, name every stored secret
+  (`mctl app secret list --json`) in the service that reads it, or that service loses it at the next release.
+- A name under `secrets:` is also a file, `/run/secrets/<name>`.
+- Notices, not stops: `secret/reaches-every-service` (no list) and `secret/reaches-no-service` (no service
+  names that secret).
+
 ## Remove the app
 
 Only after the user confirms by name: `mctl app down --app <app> --yes --json`.
