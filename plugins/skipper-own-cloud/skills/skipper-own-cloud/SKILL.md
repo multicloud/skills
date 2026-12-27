@@ -65,12 +65,13 @@ the files; ask the user only what they do not show. Find:
 | Services without a memory limit | The default is 256 MiB on hosted and 512 MiB on an own pool. Write the limit in the file |
 | The old host in code, webhooks, OAuth callbacks, DNS and other clients | Step 5 changes them |
 | Files or data that a service keeps on its own disk | They do not move |
+| Images for `amd64` only | An own pool can buy an `arm64` node, and such an image does not start there. Use an image for both, or tell the user before step 2 |
 | An allowlist for the outgoing address | An own pool has no fixed outgoing address. The database, a queue or an API outside the app allows only listed addresses: stop until the user has another way in. Ask the user when the files do not show it |
 
 Then show the user, in one message: the steps, the four approvals, the risks that you found, and what stays the
 same. Say that the new app gets a **new URL** and that the old URL redirects until the old app is deleted. Say
 that `shop` and its redirect stop at the time in `expires_at` of `shop`, if that field holds a time.
-If the plan has an open question, wait for the answer before step 2.
+If the plan has an open question, wait for the answer before step 2. If it has none, go on: approval 1 or 2 is the next stop.
 
 ## Step 2: Cloud account and pool
 
@@ -82,14 +83,17 @@ If the plan has an open question, wait for the answer before step 2.
    > encrypted secrets, is in Multicloud's database.
 
    Then load `multicloud-connect-aws` or `multicloud-connect-google-cloud` and follow it to a verified account.
-3. Ask for **approval 2**: the cloud account, the pool name, the location, the number of nodes, the cost limit per
+3. Ask for **approval 2**: the cloud account, the pool name, the location, the smallest number of nodes, the cost limit per
    hour, and the Knative add-on that Skipper needs on the pool.
-   - **Location.** Propose the location of the old app, or else the one nearest to the database.
+   - **Location.** Propose the location of the old app, or else the one nearest to the database. Neither
+     exists: leave the location out, and tell the user that the pool then takes the cheapest place.
    - **Nodes.** One spot node is one point of failure: recommend two for production, and `x-skipper.scale` with
      `min: 2` for the public services, because a service with one pod still stops with its node.
+     A pool has no largest number of nodes: only the cost limit stops it from buying more. Say so.
    - **Cost limit.** Look up a node: `mctl catalog search --region '<regex>' --min-vcpus 2 --min-memory-gb 4 --json`,
      with the memory that the app needs plus 2 GB. Propose at least two times the spot price, for each node. The limit
-     counts the price of the nodes. Spot prices change: with a limit near the price, the pool gets no node. Disk,
+     counts the price of the nodes. Spot prices change: with a limit near the price, the pool gets no node. The
+     pool chooses its own node, also a smaller one than your search shows, so call the price an estimate. Disk,
      public address and traffic come on the bill of the cloud provider in addition.
    - **Who bills.** The cloud provider bills the nodes to the user's account. Multicloud's own fee is separate: the
      billing page of the organization shows it. Never state a fee from memory.
@@ -104,7 +108,8 @@ If the plan has an open question, wait for the answer before step 2.
    ```
 
    Poll `mctl pool show acme-aws --org acme --json` and `mctl pool knative acme-aws --org acme --json` until the
-   pool is `ready` and Knative is `ready`. This takes about 10 minutes. Deploy nothing before both are `ready`. Not
+   pool is `ready` and Knative is `ready`. This takes about 10 minutes. Deploy nothing before both are `ready`: the
+   pool says `ready` some minutes before its first node runs. Not
    ready after 20 minutes: load `multicloud-troubleshoot`.
 
 If a command is refused because the organization has no payment method or no access to this pool type, stop. Tell
@@ -133,7 +138,9 @@ A stored value cannot be read back, so each value comes from the user's vault ag
    and wait. The user types the value in their own terminal.
 4. A private image: the same pipe with `mctl app secret set --registry <host> --username <user> --app shop-own
    --pool acme-aws --org acme --json`.
-5. Compare the names of both apps. They must be the same.
+5. Compare the names of both apps. They must be the same. Nothing can compare the values: a wrong value shows only
+   when the app uses it. So test in step 4 something that needs each secret. A secret that only a worker uses has its
+   first test in step 7: tell the user.
 
 ## Step 4: Deploy the new app without workers
 
@@ -170,6 +177,7 @@ Prepare first, and change nothing yet:
   worker and scheduler, made as in the redirect file. No `jobs:`.
 - Check the three files with `--dry-run`. Do not deploy them before their step.
 - How to pause each deploy of `shop` that you listed in step 1.
+- What a healthy worker of `shop` writes in its log. Read it now: the redirect release starts a new log.
 
 Make `compose.redirect.yaml` from `examples/redirect.compose.yaml`:
 
@@ -182,8 +190,8 @@ Make `compose.redirect.yaml` from `examples/redirect.compose.yaml`:
   gets every secret of the app.
 
 Then ask for **approval 3**. Show the client changes, the pause of the deploys of `shop` (from the end of this step
-to the end of step 7), the time without a worker (jobs wait between steps 6 and 7, one to two minutes in
-our test), the checks, and the way back.
+to the end of step 7), the time without a worker (jobs wait between steps 6 and 7: about 75 seconds in
+our tests, and longer if someone tests between the two steps), the checks, and the way back.
 After the yes:
 
 1. Add the second OAuth callback. Ask the user to sign in on the new URL, and wait for the answer. It fails: stop
@@ -199,7 +207,8 @@ After the yes:
 
 First write the way back into `own-cloud-move.md`: `live_release` of `mctl app ps --app shop --org acme --json`.
 It must be a release with the real services. Never replace it with the number of a redirect. After a way back and before
-a second switch, it is the number of the new live release, which has the real services again. If the number is missing
+a second switch, it is the number of the new live release, which has the real services again. Before a second switch,
+`shop-own` must be live with its services and with idle workers or none. If the number is missing
 later, find the last release before the redirect in `mctl app releases --app shop --org acme --json`, and confirm it
 with the user.
 
@@ -217,7 +226,8 @@ mctl app ps --app shop --org acme --json
   old worker is gone.
 - `mctl app logs <worker> --app shop --org acme --json --tail 20` shows the idle container.
 - `curl -s -o /dev/null -w '%{http_code} %{redirect_url}' 'https://<old host>/some/path?x=1'` prints `308` and the
-  same path and query on the host of the same service in `shop-own`. Do this for each public service.
+  same path and query on the host of the same service in `shop-own`. Do this for each public service. Do not test
+  with a browser: it can keep a `308`, and then the old URL still redirects in that browser after a way back.
 - The old app had a scheduler or a queue consumer inside a public service: 10 minutes passed since the redirect
   release went live. An old public pod can finish its open requests for some minutes.
 
@@ -260,7 +270,11 @@ Approval 3 covers this when a check fails. Later, ask first. Until step 8 it tak
 4. `mctl app rollback <N> --app shop --org acme --json`, with the number from `own-cloud-move.md`. It brings back the
    services and the workers. It uses the newest value of each secret. If `<N>` is no longer in
    `mctl app releases --app shop --org acme --json` (the last 10), deploy the original Compose file instead.
-5. Check the old URL and the worker log. Then change the clients back, point the deploy job at `shop` and start it.
+   Write the number of the release that is live now into `own-cloud-move.md`: it is the way back of a second switch.
+5. Check that the old URL answers without a redirect, and that the worker log shows a finished job as before step 6. A
+   user who still lands on the new URL has the `308` in the browser cache: a private window or a cleared cache helps.
+   Put the files back: the original Compose file gets its old name, and `compose.own-cloud.yaml` becomes the version
+   with idle workers. A deploy of the version with workers would start a second worker. Then change the clients back, point the deploy job at `shop` and start it.
 6. Tell the user that the pool, and `shop-own` if it still exists, cost money. Ask: fix and try again, or delete both.
    Update `own-cloud-move.md`.
 
@@ -283,7 +297,7 @@ empty; longer than 15 minutes: tell the user. The release history stays. Then ch
 
 Delete the old Compose file (`compose.hosted-old.yaml`), or replace it with the new one: a deploy of the old file would
 create `shop` and its workers again. Change the user's documents. Delete `own-cloud-move.md`, `compose.redirect.yaml`,
-`compose.own-cloud.workers.yaml` and `compose.own-cloud.idle.yaml`.
+`compose.own-cloud.workers.yaml` and `compose.own-cloud.idle.yaml`. Keep `compose.own-cloud.yaml`.
 
 ## Without a shell
 
@@ -293,13 +307,16 @@ The order, the approvals and the checks are the same.
 |---|---|
 | Continue | `list_apps`, `list_org_pools`, `list_app_releases` |
 | Plan | `get_app`, `list_app_releases` |
-| Account | `list_cloud_accounts`, `create_cloud_account`, `get_cloud_account_connect_link`, `verify_cloud_account` |
-| Pool | `create_pool` with `type` "kubernetes", `name`, `cloud_accounts` `[{"id": <id>}]`, `max_cost_per_hour`, `location` and, for two nodes, `settings` `{"min_servers": 2}`. Then `set_pool_knative`. Poll `get_pool` and `get_pool_knative` |
+| Account | None: Multicloud refuses the cloud account tools to an assistant that signed in with SSO (403, "needs a direct sign-in"). This is a security rule, so do not try another way. The user gives you the number of a verified account from the console or from `mctl cloud-account list --org acme`, or connects one there first |
+| Price of a node | `advanced_server_search`. Ignore its spot risk fields: they are out of date |
+| Pool | `create_pool` with `type` "kubernetes", `name`, `cloud_accounts` `[{"id": <id>}]`, `max_cost_per_hour`, `location` and, for two nodes, `settings` `{"min_servers": 2}`. Then `set_pool_knative`. Poll `get_pool_cluster` and `get_pool_knative`. `get_pool` answers 404 for this type of pool |
 | Secrets | `list_app_secrets` for the names. **Do not use `set_app_secret`**: the value would be in your context. The user needs `mctl` 0.43.0 or later and `mctl auth login`, and runs `mctl app secret set <NAME> --app shop-own --pool acme-aws --org acme`, one command for each secret, and the `--registry` command of step 3 for each private registry |
 | Check, deploy | `check_app` with `pool_id`, then `deploy_app` (`pool_id` for the first release only). Poll `get_app_release` |
-| Check of step 6 | `get_app`, `get_app_logs`. The user opens the old URL in a browser and tells you where it goes, if you cannot request it |
+| Test of step 4 | `get_app`, `get_app_logs`. If you cannot request a page, ask the user to open the new URL and tell you what it shows |
+| Check of step 6 | `get_app`, `get_app_logs`. If you cannot request a page, give the user the complete `curl` command of step 6, and wait for its output |
 | Way back | `rollback_app`, always with `release` |
 | Delete | `delete_app`: the first call shows the effect. Show it, ask for approval 4, then call again with `confirm_token` (valid 5 minutes) |
+| Undo the pool | `delete_app` for `shop-own`, then `delete_pool`, which asks the user a question in a window of the assistant. "The user did not confirm" and the user saw no question: give the user `mctl pool delete acme-aws --org acme` |
 
 ## When you are stuck
 
