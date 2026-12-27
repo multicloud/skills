@@ -276,8 +276,10 @@ app, its secrets, its URL and the way back are gone. Name the app. After the yes
 mctl app down --app shop --yes --org acme --json
 ```
 
-Check that `mctl app ps --all-apps --org acme --json` no longer shows `shop` and still shows
-`shop-own`. Replace the old Compose file with the new one, or delete it: a deploy of the old file would create `shop`
+The command returns at once, and the platform removes the app in the next minutes. Until then the old URL does not
+answer and the secret names stay in the list. Poll `mctl app secret list --app shop --org acme --json` until it is
+empty; longer than 15 minutes: tell the user. The release history stays. Then check that
+`mctl app ps --all-apps --org acme --json` no longer shows `shop` and still shows `shop-own`. Replace the old Compose file with the new one, or delete it: a deploy of the old file would create `shop`
 and its workers again. Change the user's documents. Delete `own-cloud-move.md`, `compose.redirect.yaml`,
 `compose.own-cloud.workers.yaml` and `compose.own-cloud.idle.yaml`.
 
