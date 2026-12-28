@@ -80,6 +80,38 @@ traffic), `--app NAME` (the app name; default the top-level `name:` of the file,
 A failed release (`release.state` `failed`): read `release.error_code`, then `mctl app logs --json --tail 200`
 and `mctl app ps --json`. A pull error usually means a private image: see Secrets.
 
+## Migrations
+
+To run a migration, put its command in `pre_start` of the service that needs it. It is a standard Compose
+key. Add it only when the user asks for it or agrees to it.
+
+```yaml
+services:
+  web:
+    image: ghcr.io/acme/orders:2
+    pre_start:
+      - command: ["python", "manage.py", "migrate"]
+```
+
+- It runs before each live deploy and each `mctl app promote`. It does not run on a preview, a rollback or a restart.
+- When it fails, the release fails and the old version stays live.
+- The step runs with the image, entrypoint, environment and secrets of its service. In the step, use only `command`,
+  `user` and `working_dir`.
+- All steps of a release have 5 minutes together, and the wait for a server counts. Keep a migration below 1 minute:
+  when a server goes away, the step starts again and loses about 2 minutes.
+- Tell the user two rules. The migration must be safe to run two times: when a server goes away, it runs again.
+  The old version must still work after it: add a column now, remove the old column in a later release.
+- A migration needs an external database. `doctor` refuses a database image.
+
+| `error_code` | Do |
+|---|---|
+| `release/pre-start-failed` | The migration failed. Read `mctl app logs --json --tail 200`, show the user the cause, fix it, deploy again |
+| `release/pre-start-timeout` | More than 5 minutes. Make the migration shorter, or split it into more releases |
+| `compose/pre-start-unsupported` | Give the step its own `command`. Keep only `command`, `user` and `working_dir` in it |
+
+Scheduled jobs (cron): Skipper does not run them yet. Tell the user. Do not build a timer into a web service:
+it stops when the service has no traffic.
+
 ## Status and logs
 
 - `mctl app ps --json`: `app` (live release number, pool) and `release.services[]` (kind, image, ready,
