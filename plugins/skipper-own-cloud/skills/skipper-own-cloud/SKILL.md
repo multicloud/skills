@@ -60,7 +60,6 @@ the files; ask the user only what they do not show. Find:
 | Jobs that run longer than 30 seconds | A worker gets 30 seconds to end when a release replaces it, whatever `stop_grace_period` says. A shorter job can be cut off too, when it starts just before the stop. Each job must be safe to run again; if not, tell the user before approval 3 |
 | Each way that `shop` is deployed: a CI job, a script, a person | A deploy of the old Compose file after step 6 starts the old workers again |
 | Migrations at start-up, or `pre_start:` | Both apps run them against one database. They must be safe to run twice |
-| `jobs:` | Leave them out of the new app until step 7 |
 | `x-skipper.location` | An own pool refuses it (`location/not-hosted`). The pool holds the location |
 | Services without a memory limit | The default is 256 MiB on hosted and 512 MiB on an own pool. Write the limit in the file |
 | The old host in code, webhooks, OAuth callbacks, DNS and other clients | Step 5 changes them |
@@ -147,7 +146,7 @@ A stored value cannot be read back, so each value comes from the user's vault ag
 ## Step 4: Deploy the new app without workers
 
 1. Copy the Compose file to `compose.own-cloud.yaml`. Set the top-level `name: shop-own`. Remove each worker and
-   scheduler service, `jobs:` and `x-skipper.location`. Turn off each scheduler and consumer inside a public
+   scheduler service and `x-skipper.location`. Turn off each scheduler and consumer inside a public
    service with the setting from step 1. Write the memory limits. For two nodes, set `x-skipper.scale` with
    `min: 2` on the public services. Change nothing else.
 2. Check, then deploy:
@@ -176,7 +175,7 @@ Prepare first, and change nothing yet:
 - `compose.redirect.yaml` for step 6, as described below.
 - `compose.own-cloud.workers.yaml` for step 7: a copy of `compose.own-cloud.yaml` with the workers.
 - `compose.own-cloud.idle.yaml` for the way back: a copy of `compose.own-cloud.yaml` with one idle service for each
-  worker and scheduler, made as in the redirect file. No `jobs:`.
+  worker and scheduler, made as in the redirect file.
 - Check the three files with `--dry-run`. Do not deploy them before their step.
 - How to pause each deploy of `shop` that you listed in step 1.
 - What a healthy worker of `shop` writes in its log. Read it now: the redirect release starts a new log.
@@ -188,7 +187,7 @@ Make `compose.redirect.yaml` from `examples/redirect.compose.yaml`:
   `NEW-HOST` is the host of the same service in `shop-own`.
 - One idle service for **each worker and scheduler**, with the **same service name**, one replica and no
   `ports` or `expose`: only then does it wait for the old one to end.
-- No other service, no `pre_start:`, no `jobs:`. Keep the digest of the image: a service without a `secrets:` list
+- No other service and no `pre_start:`. Keep the digest of the image: a service without a `secrets:` list
   gets every secret of the app.
 
 Then ask for **approval 3**. Show the client changes, the pause of the deploys of `shop` (from the end of this step
@@ -239,7 +238,7 @@ Not true after 15 minutes: do not start the new workers. Go back (below) and tel
 
 1. Check that each deploy of `shop` is still paused. Do the check of step 6 again if time passed or a new session
    started since then.
-2. `compose.own-cloud.workers.yaml` has the workers, the schedulers and the `jobs:` as they were, and turns on each
+2. `compose.own-cloud.workers.yaml` has the workers and the schedulers as they were, and turns on each
    scheduler that you turned off. Copy it over `compose.own-cloud.yaml` and deploy.
    From now on nobody may deploy the old Compose file: it would start the old workers beside the new ones. Tell the
    user, and move the old file out of the way, for example to `compose.hosted-old.yaml`:
@@ -263,7 +262,7 @@ Approval 3 covers this when a check fails. Later, ask first. Until step 8 it tak
 1. Wait until no release of `shop` runs. Pause the deploy job if it already deploys `shop-own`: a run would start the
    new workers again.
 2. If a worker, a scheduler, a consumer or a job runs in the new app: deploy `compose.own-cloud.idle.yaml` to
-   `shop-own`. It has no `jobs:`, an idle service for each worker, and each scheduler inside a public service off. Do
+   `shop-own`. It has an idle service for each worker, and each scheduler inside a public service off. Do
    the check of step 6 on `shop-own`, with the 10 minutes, but not the redirect. Not true after 15 minutes: do not
    roll back yet. Show the user the state and ask to delete `shop-own` with its secrets. After the yes:
    `mctl app down --app shop-own --yes --org acme --json`, check that it is gone, and wait 10 minutes.
@@ -318,7 +317,7 @@ The order, the approvals and the checks are the same.
 | Check of step 6 | `get_app`, `get_app_logs`. If you cannot request a page, give the user the complete `curl` command of step 6, and wait for its output |
 | Way back | `rollback_app`, always with `release` |
 | Delete | `delete_app`: the first call shows the effect. Show it, ask for approval 4, then call again with `confirm_token` (valid 5 minutes) |
-| Undo the pool | `delete_app` for `shop-own`, then `delete_pool`, which asks the user a question in a window of the assistant. "The user did not confirm" and the user saw no question: give the user `mctl pool delete acme-aws --org acme` |
+| Undo the pool | `delete_app` for `shop-own`. No MCP tool deletes this pool: `delete_pool` is for Extend pools only. Give the user `mctl pool delete acme-aws --org acme`, and say that the pool costs money until then |
 
 ## When you are stuck
 
