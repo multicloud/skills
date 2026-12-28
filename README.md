@@ -69,7 +69,7 @@ yourself, including the one that watching the pod's egress cannot tell you.
 | `multicloud-ci-pool` | Available | GitHub Actions runners in your own AWS account (CPU sizes; the GitHub App step goes through your Multicloud contact) |
 | `multicloud-guide` | Available | Follows any Multicloud guide step by step: finds it with `search_docs`, runs the steps that have a safe MCP tool after you confirm the exact call, and gives you the exact command for the rest |
 | `skipper-onboard` | Name reserved | Onboarding onto Skipper |
-| `skipper-deploy` | Available (needs `mctl` 0.33.1) | Deploys a Docker Compose app to a pool of your organization with `mctl`, prints its URL, and reads status and logs; you type secret values yourself |
+| `skipper-deploy` | Available (needs `mctl` 0.33.1) | Deploys a Docker Compose app to a hosted pool or your own pool with `mctl`, builds and pushes the image with your Docker when you have only source code, sets up deploys from GitHub Actions, prints the URL and reads status and logs; you type secret values yourself |
 | `skipper-own-cloud` | Available (needs `mctl` 0.43.0) | Moves a Skipper app from the hosted pool to a pool in your own AWS or Google Cloud account; your agent does the work and you approve four points |
 
 Reserved names are listed here rather than as entries in
