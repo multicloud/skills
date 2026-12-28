@@ -401,7 +401,7 @@ Escalate when the state is `blocked` or `error` and no Knative of your own exist
 ## S91 Registry rules refuse an image or a change
 
 **You see**
-- Skipper deploy findings: `image/arch-missing`, `image/arch-unrunnable`, `image/too-large`, `image/pull-denied` (the pool reads images without credentials, so a private image fails), `image/registry-not-allowed`, `image/registry-unavailable` (a 429, a 5xx or a timeout: the registry is busy, not a rule stop), `image/pool-rules-not-checked`.
+- Skipper deploy findings: `image/arch-missing`, `image/arch-unrunnable`, `image/too-large`, `image/pull-denied` (the registry refuses the read: no stored token, or a token that cannot read the image; see S128), `image/registry-not-allowed`, `image/registry-unavailable` (a 429, a 5xx or a timeout: the registry is busy, not a rule stop), `image/pool-rules-not-checked`.
 - `mctl pool registry-policy <pool>` prints: `Kind`, `Source`, `Editable: yes|no`, `Required platforms`, `Max image size`, `Notice image size`, `Pool platforms`.
 - 409 `pool/registry-policy-fixed`: `This pool follows the {hosted|platform} registry rules; they cannot be changed`.
 - 422: `required_platforms must hold only linux/amd64 and linux/arm64`.
