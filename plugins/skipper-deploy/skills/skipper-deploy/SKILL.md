@@ -156,9 +156,15 @@ you may run this pipe yourself. The first secret of an app that was never deploy
 A secret applies from the next release: run `mctl app up --json` after it.
 
 A private image: the user runs `mctl app secret set --registry ghcr.io --username <user>` and types the
-registry token.
+registry token. Tell the user to use a token that can only read, and only the packages of this app.
+On a shared hosted pool, private images need an organization with a payment (else `tier/private-image`) and
+an image on `ghcr.io` or `docker.io`. An own pool with platform or size rules takes private images from the
+same two registries. On an own pool without these rules, pin the private image by digest (`image@sha256:...`):
+the check does not read it (notice `image/private-not-checked`), so a wrong token fails only at the deploy.
+On the other pools `mctl app up --dry-run --json` checks the token. `doctor` never uses it.
 
-Remove: `mctl app secret delete NAME --yes --json`, after the user says yes.
+Remove: `mctl app secret delete NAME --yes --json`, or `mctl app secret delete --registry ghcr.io --yes --json`
+for a registry token (mctl 0.46.0 or later), after the user says yes.
 
 **Which service gets which secret.** With no `secrets:` list in the file, every service gets every secret of
 the app. For a file with more than one service, propose to name each secret only in the service that needs it.

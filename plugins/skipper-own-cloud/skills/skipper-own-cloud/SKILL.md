@@ -137,7 +137,9 @@ A stored value cannot be read back, so each value comes from the user's vault ag
 3. A value that no vault holds: give the user `mctl app secret set <NAME> --app shop-own --pool acme-aws --org acme`
    and wait. The user types the value in their own terminal.
 4. A private image: the same pipe with `mctl app secret set --registry <host> --username <user> --app shop-own
-   --pool acme-aws --org acme --json`.
+   --pool acme-aws --org acme --json`. Use a token that can only read, and only the packages of this app. On an own
+   pool without platform or size rules, pin the image by digest (`image@sha256:...`): no check reads it there, so a
+   wrong token fails only at the deploy.
 5. Compare the names of both apps. They must be the same. Nothing can compare the values: a wrong value shows only
    when the app uses it. So test in step 4 something that needs each secret. A secret that only a worker uses has its
    first test in step 7: tell the user.
