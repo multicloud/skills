@@ -93,7 +93,9 @@ Before the first build: with no `Dockerfile`, offer to write one. Check that `.d
 and other credentials out of the image.
 
 **Which route.** Build here when you have a shell with Docker. Use GitHub Actions when the user wants a deploy
-on each push, or when there is no local Docker. For both, when you can, build and deploy here first: it creates the app and its pool.
+on each push, or when there is no local Docker. For both, when you can, build and deploy here first: it creates
+the app and its pool. With no Docker, no deployed app and no own pool, GitHub Actions cannot do the first
+deploy: say so (see "No shell").
 
 ### Build here
 
@@ -116,7 +118,9 @@ on each push, or when there is no local Docker. For both, when you can, build an
    SKIPPER_IMAGE=ghcr.io/<owner>/<repo>@<digest> mctl app up --json   # <digest> starts with sha256:
    ```
 
-   After a code change, build and push again. A deploy without a new digest runs the old code.
+   After a code change, build and push again. A deploy without a new digest runs the old code. When GitHub Actions
+also deploys the app, do not deploy a digest from an earlier build: it can put old code back. Take the digest of
+the newest successful workflow run, or push and let the workflow deploy.
 
 ### Let the pool pull the image
 
@@ -131,9 +135,11 @@ push did not happen: confirm the push first. Then the user chooses:
 
 ### Deploy from GitHub Actions
 
-The workflow builds and deploys on each push to `main`. GitHub signs in by OIDC, so no Multicloud key goes into
+The workflow builds and deploys on each push to `main` (for another default branch, change the workflow and give
+the trust `--ref refs/heads/<branch>`). GitHub signs in by OIDC, so no Multicloud key goes into
 GitHub. It builds one image from the repository root. An app with more built
-services needs one build step and one variable for each in the workflow: say so before you change it.
+services needs one build step and one variable for each in the workflow (`image: ${SKIPPER_IMAGE_WEB:-...}`,
+`${SKIPPER_IMAGE_API:-...}`): say so before you change it.
 
 1. Get https://multicloud.io/skipper-github-actions.yml into `.github/workflows/skipper.yml`. Set
    `MULTICLOUD_ORG`, `SKIPPER_APP` and `SKIPPER_POOL_ID` (`mctl app ps --app <app> --json` names the pool of a
@@ -151,7 +157,7 @@ services needs one build step and one variable for each in the workflow: say so 
 
    It prints the `audience`: the user tells you, and you put it in `SKIPPER_AUDIENCE`. For a private repository
    the user first runs `export GH_TOKEN="$(gh auth token)"` in the same terminal. Without a terminal the owner
-   uses the Apps page of the console (public repositories only). Do not ask for an `org:admin` key yourself.
+   uses the Apps page of the console (public repositories only; a private repository needs the terminal command). Do not ask for an `org:admin` key yourself.
 4. When the package was first pushed from a computer, the workflow cannot push to it yet. **User**: on GitHub,
    the package > Package settings > Manage Actions access > Add repository, with the role Write.
 5. Commit and push when the user says so. For a new package, do "Let the pool pull the image", then re-run the
@@ -165,7 +171,8 @@ With only the MCP tools you cannot build or push.
   name in the file that you send, not `${SKIPPER_IMAGE...}`.
 - **Source code only, the organization has its own pool.** Use GitHub Actions for the first deploy too. Take the
   pool ID from `list_org_pools`. The committed compose file keeps `${SKIPPER_IMAGE...}`. The user adds the files
-  (or you do, if you can write to the repository), and an owner sets the trust on the Apps page.
+  (or you do, if you can write to the repository), and an owner sets the trust on the Apps page (a private
+  repository needs `mctl app github-trust set` in a terminal).
 - **Source code only, no own pool.** The workflow needs the pool of a deployed app, so it cannot do the first
   deploy. Say so. The image must first be built and pushed from a computer with Docker.
 
@@ -179,7 +186,7 @@ sets it with `mctl app secret set` (see Secrets).
    without `--pool` does not apply the hosted rules.
    - `check.stops` is 0: go on. Notices do not block; tell the user about them in one line each.
    - Stops: for each finding apply `fix` to the compose file, or run `next.command` when it is a
-     `mctl` command. Run `doctor` again. After 3 rounds with the same finding, stop and show it.
+     `mctl` command. Run the same check again. After 3 rounds with the same finding, stop and show it.
    - Hosted pool: count the slices and tell the user the slices and the monthly price before you deploy (see Slices).
 2. Deploy: `mctl app up --pool <pool> --json` (the first deploy; later `mctl app up --json`). A file with
    `${SKIPPER_IMAGE...}` needs the same `SKIPPER_IMAGE=...@<digest>` in front of every `doctor` and `up`,
