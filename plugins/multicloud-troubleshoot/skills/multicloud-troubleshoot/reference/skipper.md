@@ -21,7 +21,7 @@ An issue line has this shape: `code (field): what was found; what to do. Run: co
 | S125 | `url/host-taken`, `url/host-name-invalid`, `url/ingress-disabled`, `url/edge-not-approved` | mctl, skipper |
 | S126 | `Error: release <N> of <app> failed: <code> (<outcome>)` | mctl, skipper, MCP |
 | S127 | Release is live but the URL is not ready; `release/url-not-ready`, `release/timeout`, `release/no-answer` | mctl, skipper |
-| S128 | `image/pull-denied` and other `image/*` findings; `release/image-pull-failed` | mctl, skipper, MCP |
+| S128 | `image/pull-denied` and other `image/*` findings; `tier/private-image`; `registry/*`; `release/image-pull-failed` | mctl, skipper, MCP |
 | S129 | `secret/not-set` and secret name or size errors | mctl, skipper, MCP |
 | S130 | `release/in-flight`, `release/rate-limited`, `release/org-in-flight`, `release/too-large`, `app/limit` | mctl, skipper, MCP |
 | S131 | Preview and promote errors: `release/preview-needs-live`, `release/no-preview` | mctl, skipper, MCP |
@@ -400,9 +400,12 @@ Stops:
 - `image/registry-unavailable`: the registry did not answer. Run the command again in one minute.
 - `image/arch-unrunnable`, `image/arch-missing`: the image has no build that runs on the pool (needs `linux/amd64` and `linux/arm64`).
 - `image/too-large`, `image/too-many` (hosted pool: stop above 500 MB, notice above 250 MB, compressed, per platform).
+- `tier/private-image`: a shared hosted pool runs private images only for an organization with a payment. Make the image public, or add a payment.
+- `registry/unsupported-host` (422, `secret set --registry`): a shared hosted pool takes tokens for `ghcr.io` and `docker.io` only.
+- `registry/too-many` (422, `secret set --registry`): an app can have tokens for at most 5 registries.
 - `pool/registry-policy-fixed` (409): the rules of a shared hosted pool cannot change.
 
-Notices: `image/arch-unknown`, `image/pool-rules-not-checked` (doctor ran without `--pool`), `image/private-not-checked`.
+Notices: `image/arch-unknown`, `image/pool-rules-not-checked` (doctor ran without `--pool`), `image/private-not-checked` (a token is stored, and doctor does not use it: not an error).
 At deploy time: `release/image-pull-failed` (state of the pod: ImagePullBackOff, ErrImagePull or InvalidImageName).
 
 **Check**
@@ -410,14 +413,18 @@ At deploy time: `release/image-pull-failed` (state of the pod: ImagePullBackOff,
 ```bash
 mctl app doctor --pool <pool> --json        # good: no image/* stop; bad: the code and a fix text
 mctl pool registry-policy <pool>            # shows the registry rules of the pool
-mctl app secret list --app <app>            # shows secret NAMES only; registry pull tokens are not listed. Use `mctl app doctor --pool <pool>` (finding image/pull-denied) to see whether a pull works
+mctl app secret list --app <app>            # shows secret NAMES only; registry pull tokens are not listed
+mctl app up --dry-run --pool <pool> --json  # reads the image with the stored token on a shared hosted pool, or a pool with image rules; applies nothing
 ```
 
 **Cause:** the image cannot be pulled with what the pool has: the package is private and no pull token is stored, the registry is not allowed by the pool rules, the tag or the architecture does not exist, or the image is too large.
-Private images are supported: a pull token stored with `secret set --registry`.
+Private images need a pull token stored with `secret set --registry`:
+- Shared hosted pool: organizations with a payment, images on `ghcr.io` or `docker.io`.
+- Own pool with required platforms or a size limit: images on `ghcr.io` or `docker.io`.
+- Own pool without these rules: any registry that Skipper allows (else `image/registry-not-allowed`), and the image must be pinned by digest (`image@sha256:...`).
 
 **Fix:**
-- Make the package public, or store a pull token. Ask first: this stores a secret on the platform. The token comes from stdin or a hidden prompt, never from the command line:
+- Make the package public, or store a pull token that can only read, and only the packages of this app: each person or key that can deploy the app can run every image that the token can read. Ask first: this stores a secret on the platform. The token comes from stdin or a hidden prompt, never from the command line:
 
 ```bash
 read -rs TOKEN   # hidden prompt; never write TOKEN=<value> on the command line
@@ -425,6 +432,7 @@ printf '%s' "$TOKEN" | mctl app secret set --registry ghcr.io --username <user> 
 ```
 
 `--registry` is a host name such as `ghcr.io` or `docker.io`, with no `https://` and no path. `--registry` and a secret NAME exclude each other. The MCP server has no tool for registry tokens by design: use mctl. An agent must not invent a token.
+Remove a token (Ask first): `mctl app secret delete --registry ghcr.io --app <app> --yes` (mctl 0.46.0 or later).
 - Build and push both platforms (`linux/amd64` and `linux/arm64`).
 - Pool rules, if you own the pool (Ask first): `mctl pool registry-policy <pool> --require linux/amd64,linux/arm64 | --no-require | --max-image-mb N|off | --notice-image-mb N|off | --reset`. MCP tools: `get_pool_registry_policy`, `set_pool_registry_policy`.
 - Then run `mctl app up` again.
