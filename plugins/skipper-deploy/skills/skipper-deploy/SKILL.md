@@ -155,9 +155,10 @@ A secret applies from the next release: run `mctl app up --json` after it.
 A private image: the user runs `mctl app secret set --registry ghcr.io --username <user>` and types the
 registry token. Tell the user to use a token that can only read, and only the packages of this app.
 On a shared hosted pool, private images need an organization with a payment (else `tier/private-image`) and
-an image on `ghcr.io` or `docker.io`. On an own pool with no image rules, pin the private image by digest
-(`image@sha256:...`). `doctor` does not use the token and shows the notice `image/private-not-checked`; check
-with `mctl app up --dry-run --json`.
+an image on `ghcr.io` or `docker.io`. An own pool with platform or size rules takes private images from the
+same two registries. On an own pool without these rules, pin the private image by digest (`image@sha256:...`):
+the check does not read it (notice `image/private-not-checked`), so a wrong token fails only at the deploy.
+On the other pools `mctl app up --dry-run --json` checks the token. `doctor` never uses it.
 
 Remove: `mctl app secret delete NAME --yes --json`, or `mctl app secret delete --registry ghcr.io --yes --json`
 for a registry token (mctl 0.46.0 or later), after the user says yes.
