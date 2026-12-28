@@ -16,7 +16,7 @@ Step fields the page shows: h, who, d, in, c, os, tools, g. `tools` is a list of
 {id, label, d, c?}: one block per AI tool (label, text, command). `c_file` is inlined into `c` (path relative to
 the skill folder). `d_human`, when set, replaces `d` (`d` is agent-voiced there). An `in[]` item is a
 string or {label, secret?, placeholder?}; the page shows the label. Fields only the agent or the
-console reads (id, who_kind, c_agent, agent_note, detect, optional, console, owner_only, ...)
+console reads (id, who_kind, c_agent, agent_note, detect, optional, console, owner_only, infra_only, ...)
 `os` is a command map {mac, linux, win}; a step whose map lacks the chosen OS is dropped are dropped.
 A step with "page": false is left out of the page.
 """

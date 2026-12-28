@@ -52,8 +52,8 @@ for f in sorted(ROOT.glob("plugins/*/skills/*/flows/*.json")):
           and isinstance(x.get("d"), str) and set(x) <= {"id", "label", "d", "c"} for x in tl)
         if not ok or len({x["id"] for x in tl}) != len(tl):
           errs.append(f"{where}: tools must be a non-empty list of {{id, label, d, c?}} with unique ids")
-      if "owner_only" in s and not isinstance(s["owner_only"], bool):
-        errs.append(f"{where}: owner_only must be a boolean")
+      if any(not isinstance(s.get(k, False), bool) for k in ("owner_only", "infra_only")):
+        errs.append(f"{where}: owner_only and infra_only must be booleans")
       for i in s.get("in", []):
         ok = isinstance(i, str) or (isinstance(i, dict) and isinstance(i.get("label"), str)
                                     and set(i) <= {"label", "secret", "placeholder"})
