@@ -72,8 +72,8 @@ line, and never repeat it later. Each `get_cloud_account_connect_link` call make
 old one stops working. Rules 1, 3, 4, 5, 6 and 7 hold. No tool approves: a person runs the Terraform
 with their own Google sign-in.
 
-**Sign-in.** The writes need an organization owner signed in to the connector, or an API key with
-the **Infrastructure** (`infra`) scope; `org:read` reads only. A 403 names the missing scope. The
+**Sign-in.** The writes need a person with `infra` access signed in to the connector (an organization
+owner, or a member with **Cloud accounts** access), or an API key with the **Infrastructure** (`infra`) scope; `org:read` reads only. A 403 names the missing scope. The
 user sets the key in their client, never in the chat (rule 1). `slug` is the organization slug:
 from `create_organization`, or ask the user.
 
@@ -153,7 +153,7 @@ Run `mctl auth status`.
 
 `mctl auth status` prints `Organizations:` with the organization IDs of the sign-in. With one
 organization, no `--org` is needed. With several, ask the user which one, and add `--org <org-id>`
-to every `mctl` command. Do not guess it. Only an organization owner (or an Infrastructure API key)
+to every `mctl` command. Do not guess it. Only an organization owner, a member with **Cloud accounts** (`infra`) access, or an Infrastructure API key
 can connect a cloud account.
 
 ## Step 3: Get the two values
@@ -341,7 +341,7 @@ project, the permissions, then (first check only) an empty-project check.
 | `PROJECT_NOT_DEDICATED: created before connect` or `PROJECT_NOT_DEDICATED: VMs exist` | The project is older than the connection, or machines already run in it, so it is also used for other work. It waits for an approval. | Recommended: delete those machines, or make a new connection (step 5). To connect it anyway, the **organization owner** runs `mctl cloud-account accept-shared-account <n>` in their own terminal and types the GCP project ID (never run it for them). |
 | `CONNECT_BODY_INVALID` | The connect call came from a file that `mctl` did not write. | Use the `multicloud.tf` of `mctl cloud-account create --cloud GCE`. |
 | `CONNECT_TOKEN_GONE` | The code expired or was used. | Run step 7 again; apply gets a new code. |
-| An `Error:` line and exit 3 | The sign-in may not connect cloud accounts. | The organization owner signs in, or the user stores an Infrastructure key (step 2). |
+| An `Error:` line and exit 3 | The sign-in may not connect cloud accounts. | An organization owner adds **Cloud accounts** (`infra`) access to the member on the Members page, or signs in, or the user stores an Infrastructure key (step 2). |
 
 **The apply (Terraform errors, before any check).** Quote the `Error:` line. Match by meaning: the
 wording of Google and Terraform errors changes between versions. Then:

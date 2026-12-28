@@ -72,8 +72,8 @@ commit, a note, the ledger or the hand-back line, and never repeat it later. Eac
 and 6 hold, and rule 5 holds for the Terraform case. No tool approves: a person opens the link or runs the Terraform with their own AWS
 sign-in.
 
-**Sign-in.** The writes need an organization owner signed in to the connector, or an API key with
-the **Infrastructure** (`infra`) scope; `org:read` reads only. A 403 names the missing scope. The
+**Sign-in.** The writes need a person with `infra` access signed in to the connector (an organization
+owner, or a member with **Cloud accounts** access), or an API key with the **Infrastructure** (`infra`) scope; `org:read` reads only. A 403 names the missing scope. The
 user sets the key in their client, never in the chat (rule 1). `slug` is the organization slug:
 from `create_organization`, or ask the user.
 
@@ -328,7 +328,7 @@ rows can match at once: after `Ready:`, read every `regions` line too and report
 | `regions WARNING   AWS denied account:...` | An SCP (service control policy) or the role policy blocks the region calls. The account still works. | If the module is current, an SCP is likely: the user's AWS administrator must allow `account:ListRegions` and `account:EnableRegion`, or turn the regions on in the AWS console. |
 | `Missing permissions:` and a list (exit 1) | The exact permissions. Usually someone changed the role policy, or an SCP (service control policy) blocks an action. | Offer to apply again (step 4, with a new question). If it fails again with the same list, an SCP is likely: the user's AWS administrator must allow those actions. |
 | `Still pending after ...` (exit 5) | AWS has not finished the IAM change. | Run `mctl cloud-account verify <n> --wait` again later. |
-| An `Error:` line and exit 3 (a `list`, `create` or `apply` refused with 403) | The sign-in may not connect cloud accounts: only the organization owner, or an **Infrastructure** API key, can. | The organization owner signs in, or the user stores an Infrastructure key (step 2). |
+| An `Error:` line and exit 3 (a `list`, `create` or `apply` refused with 403) | The sign-in may not connect cloud accounts: only an organization owner, a member with **Cloud accounts** (`infra`) access, or an **Infrastructure** API key can. | An organization owner adds that access on the Members page, or signs in, or the user stores an Infrastructure key (step 2). |
 | `Verification failed` with `Reason: ACCOUNT_NOT_DEDICATED` | The AWS account already holds other work. Multicloud recommends an account made only for Multicloud. | Ask: a new AWS account (skill `multicloud-aws-account-setup`), or connect this one as shared. Shared: the **organization owner** runs `mctl cloud-account accept-shared-account <n>` in their own terminal and types the 12-digit AWS account ID (it has no `--yes`: the typed ID is the approval, so never run it for them). It prints `Ready: ... connected as a shared account` and the quota lines. |
 | `ACCOUNT_HELD` (in an `Error:` line, or in the API answer the apply prints) | Another Multicloud organization connected this AWS account. | Stop. The user contacts Multicloud support. |
 | `ROLE_ARN_MISMATCH` | The AWS login was in another account. | Back to step 1. |
