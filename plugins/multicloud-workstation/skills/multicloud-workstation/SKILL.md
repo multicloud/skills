@@ -167,8 +167,9 @@ plain `mctl auth login` does nothing there. The command prints a link and a
 
 Then you run `mctl auth status`. `The sign-in works.` and an `Organizations:` line: note the
 organization ID. Several organizations: ask which one, and add `--org <id>` to every later `mctl`
-command. Connecting a cloud account and allowing quota requests need the **organization owner**;
-an exit code 3 on those steps later means this sign-in is not the owner.
+command. Connecting a cloud account needs the **organization owner** or a member with **Cloud
+accounts** (`infra`) access. Allowing quota requests needs the organization owner. An exit code 3 on
+those steps later means this sign-in does not have that access.
 
 ## Step 5: Connect the AI (stage `connect-ai`, recommended)
 

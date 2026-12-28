@@ -234,7 +234,7 @@ yes, `apply --yes`). Then continue here at step 5.
   2. Ask the Step 3 questions first, one at a time: regions (default: all), opt-in regions
      (default yes, the flow's `--no-opt-in-regions` is a choice to confirm), quota requests (default
      no). Do not pass the flow's flags without the user's answers.
-  3. The owner runs `mctl cloud-account create --cloud AWS --account <12-digit> [--region <r> ...] --org <org>`
+  3. After the owner agrees, run `mctl cloud-account create --cloud AWS --account <12-digit> [--region <r> ...] --org <org>`
      with those answers. This writes `multicloud.tf` in the current folder and gives a new number.
   4. `AWS_PROFILE=<p> AWS_REGION=<r> mctl cloud-account terraform apply <new-n> --plan-only`. Show the plan
      counts (add/change/destroy), then ask one yes/no. `--plan-only` needs `AWS_PROFILE` and
