@@ -219,6 +219,8 @@ services:
 - When it fails, the release fails and the old version stays live.
 - The step runs with the image, entrypoint, environment and secrets of its service. In the step, use only `command`,
   `user` and `working_dir`.
+- The `command` goes to the `entrypoint` of the service, or to the `ENTRYPOINT` of the image. If that starts the
+  server, use an entrypoint script that runs the command it receives.
 - All steps of a release have 5 minutes together, and the wait for a server counts. Keep a migration below 1 minute:
   when a server goes away, the step starts again and loses about 2 minutes.
 - Tell the user two rules. The migration must be safe to run two times: when a server goes away, it runs again.
