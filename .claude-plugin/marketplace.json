@@ -201,7 +201,7 @@
     {
       "name": "skipper-deploy",
       "source": "./plugins/skipper-deploy",
-      "description": "Deploy a Docker Compose app to a Multicloud pool with mctl and get its URL: check, deploy, status, logs, secrets and removal, with --json and no secret value in the chat.",
+      "description": "Deploy a Docker Compose app, or source code with a Dockerfile, to Multicloud with mctl: build and push the image with your Docker, check, deploy, get the URL, set up GitHub Actions deploys, read status and logs, manage secrets without ever seeing a value, and delete the app.",
       "category": "infrastructure",
       "tags": [
         "skipper",

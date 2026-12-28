@@ -1,6 +1,6 @@
 ---
 name: skipper-deploy
-description: Use when someone wants to deploy, update, check, inspect or remove a Docker Compose app on Multicloud (Skipper) - for example "deploy this compose file", "put this app online and give me the URL", "why does my deploy fail", "show the logs of my app", "set a secret or a registry token for my app", or "take my app down". Drives mctl app up, doctor, ps, logs, down and secret (the same as the skipper command) with --json.
+description: Use when someone wants to deploy, update, check, inspect or remove a Docker Compose app on Multicloud (Skipper) - for example "deploy this compose file", "put this app online and give me the URL", "why does my deploy fail", "show the logs of my app", "set a secret or a registry token for my app", "deploy my source code or Dockerfile", "set up GitHub Actions deploys", or "take my app down". Drives mctl app up, doctor, ps, logs, down and secret (the same as the skipper command) with --json.
 ---
 
 # Deploy a Compose app with Skipper
@@ -10,6 +10,7 @@ service gets an HTTPS URL. You drive it with `mctl` only. The app commands are u
 `skipper` command that comes with `mctl` is the same (`skipper up` = `mctl app up`).
 Every command below takes `--json` and never asks a question when there is no terminal, so you can
 run each one yourself.
+Skipper never builds: every service needs an image in a registry (see Get an image).
 
 ## Rules
 
@@ -27,8 +28,9 @@ run each one yourself.
   `fix` and `next.command`. Change the compose file the way `fix` says, then check again.
 - **Ask before `mctl app down`, before `secret delete`, and before a change the user did not ask for**
   (a different image, a removed service). Say what will change.
-- Never edit the user's application code. Only the compose file, and only for a finding, for a location
-  that the user asked for (see Location), or for a size that the user agreed to (see Slices).
+- Never edit the user's application code. Edit the compose file only for a finding, for the image name (see Get
+  an image), for a location that the user asked for (see Location), or for a size that the user agreed to (see
+  Slices). Add a `Dockerfile`, a `.dockerignore` or a workflow file only after the user says yes.
 
 ## Before you start
 
@@ -45,7 +47,7 @@ run each one yourself.
 5. A compose file: `compose.yaml` in the current folder, or `-f FILE` (repeat for overrides).
    No file: the user can start from `examples/compose.yaml` next to this file.
 
-`docker` on the path is optional. With it, `mctl` sends the merged, resolved file
+`docker` on the path is optional when the images already exist; a local build needs it. With it, `mctl` sends the merged, resolved file
 (`docker compose config`). Without it, `mctl` sends the text of one file; then use one file,
 no `${VAR}`, no `include`, no `env_file`.
 
@@ -59,6 +61,91 @@ no `${VAR}`, no `include`, no `env_file`.
 | 3 | Not signed in, or the key lacks `deploy` | Tell the user; stop |
 | 4 | No such app, secret or pool | Check the name (`mctl app ps --all-apps --json`) |
 | 5 | Not done yet: timeout, or another release is in flight | Wait 30 s, then `mctl app ps --json` |
+
+## Get an image
+
+Skipper does not run `build:`. When a service has source code and no pushed image, you make the image. Ask
+the user only for the steps marked **User**. Keep `build:` in the file and name the image with a variable:
+
+```yaml
+services:
+  web:
+    build: .
+    image: ${SKIPPER_IMAGE:-ghcr.io/<owner>/<repo>:dev}
+```
+
+`ghcr.io/<owner>/<repo>` is the GitHub repository in lower case. Both routes below use this name. For several
+built services use one name and one variable for each (`ghcr.io/<owner>/<repo>-<service>`).
+
+Before the first build: with no `Dockerfile`, offer to write one. Check that `.dockerignore` keeps `.env`, keys
+and other credentials out of the image.
+
+**Which route.** Build here when you have a shell with Docker. Use GitHub Actions when the user wants a deploy
+on each push, or when there is no local Docker. For both, build here first: it creates the app and its pool.
+
+### Build here
+
+1. Build and push both platforms, then read the digest:
+
+   ```bash
+   docker buildx build --platform linux/amd64,linux/arm64 --metadata-file build.json \
+     -t ghcr.io/<owner>/<repo>:<git-sha> --push .
+   jq -r '."containerimage.digest"' build.json
+   ```
+
+   - **User**, only when the push is denied: `docker login ghcr.io -u <github-user>`, with a classic GitHub
+     token that has `write:packages`, typed at the prompt. Never read the Docker config, never ask for the
+     token, never pipe one into `docker login`.
+   - The builder refuses two platforms: `docker buildx create --name multi --driver docker-container
+     --bootstrap`, then add `--builder multi` to the build.
+2. Deploy that exact digest. Set the variable on each `doctor` and `up`:
+
+   ```bash
+   SKIPPER_IMAGE=ghcr.io/<owner>/<repo>@sha256:<digest> mctl app up --json
+   ```
+
+   After a code change, build and push again. A deploy without a new digest runs the old code.
+
+### Let the pool pull the image
+
+A new GHCR package is private, so the first check stops with `image/pull-denied`. That code also shows when the
+push did not happen: confirm the push first. Then the user chooses:
+
+- **Public package.** Say first that anyone can then download the image and what is in it, and that GitHub does
+  not let a public package become private again. **User**, after that yes: on GitHub, the package > Package
+  settings > Change visibility > Public.
+- **Private package.** **User**: store a read-only token (see Secrets). The free shared hosted pool refuses
+  private images (`tier/private-image`).
+
+### Deploy from GitHub Actions
+
+The workflow builds and deploys on each push to `main`. GitHub signs in by OIDC, so no Multicloud key goes into
+GitHub. It builds one image from the repository root.
+
+1. Get https://multicloud.io/skipper-github-actions.yml into `.github/workflows/skipper.yml`. Set
+   `MULTICLOUD_ORG`, `SKIPPER_APP` and `SKIPPER_POOL_ID` (`mctl app ps --app <app> --json` names the pool of a
+   deployed app). A `build:` with another context or Dockerfile needs the same change in the workflow.
+2. The compose file needs `image: ${SKIPPER_IMAGE:-...}` as above.
+3. Trust the repository. This lets the repository deploy the app, so ask an organization owner and name the
+   repository, branch and workflow file. After a yes:
+
+   ```bash
+   mctl app github-trust set <app> --repo <owner>/<repo>
+   ```
+
+   It prints the `audience`: put it in `SKIPPER_AUDIENCE`. For a private repository the user first runs
+   `export GH_TOKEN="$(gh auth token)"`. A refusal (`github/trust-needs-owner`, `auth/key-missing`): **User**
+   runs the command in their own terminal, or uses the Apps page of the console (public repositories only).
+4. When the package was first pushed from a computer, the workflow cannot push to it yet. **User**: on GitHub,
+   the package > Package settings > Manage Actions access > Add repository, with the role Write.
+5. Commit and push when the user says so. For a new package, do "Let the pool pull the image", then re-run the
+   failed job.
+
+### No shell
+
+With only the MCP tools you cannot build or push. Offer GitHub Actions; the user sets the trust on the Apps page.
+Check and deploy with `check_app`, `deploy_app` and `get_app_release`, with a real image name in the file, not
+`${SKIPPER_IMAGE...}`.
 
 ## Deploy
 
@@ -78,7 +165,7 @@ Useful variants: `--dry-run` (check with the pool rules, apply nothing), `--prev
 traffic), `--app NAME` (the app name; default the top-level `name:` of the file, else the folder).
 
 A failed release (`release.state` `failed`): read `release.error_code`, then `mctl app logs --json --tail 200`
-and `mctl app ps --json`. A pull error usually means a private image: see Secrets.
+and `mctl app ps --json`. A pull error means the image was not pushed, the name is wrong, or the image is private: see Get an image.
 
 ## Migrations
 
@@ -184,8 +271,8 @@ e.g. `op read op://vault/db/password | mctl app secret set DB_PASSWORD`. Never a
 value into the chat. The first secret of an app that was never deployed needs `--pool <pool>`.
 A secret applies from the next release: run `mctl app up --json` after it.
 
-A private image: the user runs `mctl app secret set --registry ghcr.io --username <user>` and types the
-registry token. Tell the user to use a token that can only read, and only the packages of this app.
+A private image: the user runs `mctl app secret set --registry ghcr.io --username <user> --app <app>` (add
+`--pool <pool>` for a new app on their own pool) and types the registry token. You never see or pipe this token. Tell the user to use a token that can only read, and only the packages of this app.
 On a shared hosted pool, private images need an organization with a payment (else `tier/private-image`) and
 an image on `ghcr.io` or `docker.io`. An own pool with platform or size rules takes private images from the
 same two registries. On an own pool without these rules, pin the private image by digest (`image@sha256:...`):

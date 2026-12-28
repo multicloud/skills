@@ -1,6 +1,6 @@
 ---
 name: multicloud-guide
-description: Use when someone asks how to do something in Multicloud ("how do I turn on Knative in Multicloud", "help me set up, turn on or publish X", "how do I use <feature>") and no dedicated Multicloud skill covers it. Finds the guide with search_docs and get_doc and walks it step by step. Do not use it for onboarding from zero, connecting AWS, Azure or Google Cloud, Extend, CI pools, quota, the advisor, workstation setup or troubleshooting something broken: those have their own skills (multicloud-onboarding, multicloud-troubleshoot, multicloud-connect-aws, multicloud-connect-azure, multicloud-connect-google-cloud, multicloud-extend, multicloud-ci-pool, multicloud-quota, multicloud-advisor, multicloud-workstation).
+description: Use when someone asks how to do something in Multicloud ("how do I turn on Knative in Multicloud", "help me set up, turn on or publish X", "how do I use <feature>") and no dedicated Multicloud skill covers it. Finds the guide with search_docs and get_doc and walks it step by step. Do not use it for onboarding from zero, connecting AWS, Azure or Google Cloud, Extend, CI pools, quota, the advisor, workstation setup or troubleshooting something broken: those have their own skills (multicloud-onboarding, multicloud-troubleshoot, multicloud-connect-aws, multicloud-connect-azure, multicloud-connect-google-cloud, multicloud-extend, multicloud-ci-pool, multicloud-quota, multicloud-advisor, multicloud-workstation, skipper-deploy).
 ---
 
 # Follow a Multicloud guide

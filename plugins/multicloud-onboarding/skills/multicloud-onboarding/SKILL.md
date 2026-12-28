@@ -165,7 +165,8 @@ laptop", "my k3s cluster"), and write that answer to the ledger. Ask only what i
      and check the cost"). If the user accepts, hand over to `multicloud-advisor`, then continue
      with the pool. If the user declines, continue with the pool.
    - A user who only asks for a savings report: use `multicloud-advisor` directly.
-   - Skipper or anything else: say it is not available in this flow yet, and stop.
+   - Deploy an app (Skipper: a compose file, a Dockerfile or source code): hand over to `skipper-deploy`.
+   - Anything else: say it is not available in this flow yet, and stop.
 2. **Cloud.** AWS · Google Cloud · Azure. The full flow below covers AWS. For Google Cloud or Azure,
    run only the connect step: skill `multicloud-connect-google-cloud` or `multicloud-connect-azure`
    (its MCP path when you have no shell). Write its result line to the ledger. Then tell the user

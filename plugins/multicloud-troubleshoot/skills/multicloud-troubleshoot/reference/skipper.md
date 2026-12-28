@@ -173,6 +173,7 @@ mctl app up --dry-run --pool <pool>           # good: no stop; no release is mad
 - Public service: mark exactly one service public and give its port.
 - Variables: install Docker, or resolve the values before you run the command. Pass `--raw` only to read the file as plain text.
 - Security: use a numeric non-root `user:`.
+- `image/missing-for-build`: a service has `build:` and no `image:`. Skipper never builds. Build the image for `linux/amd64` and `linux/arm64`, push it to a registry, and name it in `image:`. The `skipper-deploy` skill, section "Get an image", gives the steps.
 
 **Escalate:** `internal/compiler-error`, or a stop whose `fix` you followed comes back after three rounds.
 
@@ -424,16 +425,16 @@ Private images need a pull token stored with `secret set --registry`:
 - Own pool without these rules: any registry that Skipper allows (else `image/registry-not-allowed`), and the image must be pinned by digest (`image@sha256:...`).
 
 **Fix:**
-- Make the package public, or store a pull token that can only read, and only the packages of this app: each person or key that can deploy the app can run every image that the token can read. Ask first: this stores a secret on the platform. The token comes from stdin or a hidden prompt, never from the command line:
+- Make the package public, or store a pull token that can only read, and only the packages of this app: each person or key that can deploy the app can run every image that the token can read. Ask first: this stores a secret on the platform. You never see, ask for or pipe a registry token. The user runs this command in their own terminal and types the token at the hidden prompt:
 
 ```bash
-read -rs TOKEN   # hidden prompt; never write TOKEN=<value> on the command line
-printf '%s' "$TOKEN" | mctl app secret set --registry ghcr.io --username <user> --app <app> --pool <pool>
+mctl app secret set --registry ghcr.io --username <user> --app <app> --pool <pool>
 ```
 
 `--registry` is a host name such as `ghcr.io` or `docker.io`, with no `https://` and no path. `--registry` and a secret NAME exclude each other. The MCP server has no tool for registry tokens by design: use mctl. An agent must not invent a token.
 Remove a token (Ask first): `mctl app secret delete --registry ghcr.io --app <app> --yes` (mctl 0.46.0 or later).
-- Build and push both platforms (`linux/amd64` and `linux/arm64`).
+- Not found: check that the push of this tag or digest happened. A missing platform: build and push both:
+  `docker buildx build --platform linux/amd64,linux/arm64 -t <image>:<tag> --push <context>`
 - Pool rules, if you own the pool (Ask first): `mctl pool registry-policy <pool> --require linux/amd64,linux/arm64 | --no-require | --max-image-mb N|off | --notice-image-mb N|off | --reset`. MCP tools: `get_pool_registry_policy`, `set_pool_registry_policy`.
 - Then run `mctl app up` again.
 
@@ -599,6 +600,10 @@ mctl app github-trust show <app>    # good: shows repository, ref and workflow t
 Check the workflow file yourself: it needs `permissions: id-token: write`, and the audience that `mctl app github-trust show <app>` prints.
 
 **Cause:** the deploy token of GitHub must match the trust of the app, and the person who set the trust must still hold the deploy grant.
+
+**First setup** (not a failure): the `skipper-deploy` skill, section "Deploy from GitHub Actions", gives the steps.
+
+The workflow cannot push to `ghcr.io` when the package was first pushed from a computer: the user opens the package settings on GitHub, "Manage Actions access", adds the repository with the role Write.
 
 **Fix:** an organization owner runs the command with their own sign-in (not an AI sign-in). Ask first (this changes who can deploy):
 
