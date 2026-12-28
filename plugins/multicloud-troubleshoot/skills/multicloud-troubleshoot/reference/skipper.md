@@ -208,7 +208,7 @@ mctl app ps --app <app>         # shows the pool the app is bound to
 
 **Fix:**
 - `app/pool-required`: add `--pool <pool>` to the command.
-- `app/pool-mismatch`: use the pool of the app (`mctl app ps --app <app>`). To move an app, deploy it under a new app name on the other pool. In GitHub Actions, set `SKIPPER_POOL_ID` to the pool of the app (see S133).
+- `app/pool-mismatch`: use the pool of the app (`mctl app ps --app <app>`). To move an app to a pool in your own cloud account, load the skill `skipper-own-cloud`: it deploys the app under a new name on the other pool, then switches users and workers. In GitHub Actions, set `SKIPPER_POOL_ID` to the pool of the app (see S133).
 - `pool/kind-unsupported`: use a pool of type `kubernetes`. Ask first: `mctl pool create --type kubernetes ...` creates a pool and starts cost. For Extend, see reference/extend.md.
 - `pool/hibernated`: Ask first: `mctl pool wake <pool> --wait` changes the pool state and starts cost. If the pool does not wake, see reference/extend.md S4 (slow wake) or reference/pools.md S83.
 - `pool/not-encrypted`: wait until `mctl pool show <pool> --json` shows `"encryption_at_rest": true` under `managed`, then run the command again.

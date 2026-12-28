@@ -15,6 +15,13 @@
  {"skill": "multicloud-extend", "query": "set up Multicloud Extend on my on-prem cluster"},
  {"skill": "multicloud-ci-pool", "query": "run GitHub Actions on a Multicloud CI pool"},
  {"skill": "multicloud-workstation", "query": "install mctl on my laptop and sign in"},
+ {"skill": "skipper-own-cloud", "query": "move my Skipper app from the hosted pool to our own AWS account"},
+ {"skill": "skipper-own-cloud", "query": "we outgrew hosted Skipper, run the shop app in our Google Cloud project"},
+ {"skill": "skipper-own-cloud", "query": "skipper up says app/pool-mismatch, I want the app on our own pool"},
+ {"skill": "skipper-own-cloud", "query": "the move of our app to our own cloud is half done, finish it and remove the old app"},
+ {"skill": "skipper-deploy", "query": "deploy this compose file with Skipper and give me the URL"},
+ {"skill": "skipper-deploy", "query": "show the logs of my Skipper app"},
+ {"skill": "multicloud-connect-aws", "query": "connect our AWS account to Multicloud"},
  {"skill": "none", "query": "how do I turn on Knative in my EKS cluster without Multicloud?"},
  {"skill": "none", "query": "write a Dockerfile for my Go service"},
  {"skill": "none", "query": "how do I publish a service on Kubernetes with nginx ingress?"}

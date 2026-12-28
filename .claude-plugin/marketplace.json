@@ -213,6 +213,23 @@
         "multicloud"
       ],
       "strict": true
+    },
+    {
+      "name": "skipper-own-cloud",
+      "source": "./plugins/skipper-own-cloud",
+      "description": "Move a Skipper app from Multicloud's hosted pool to a pool in your own AWS or Google Cloud account: connect, pool, secrets, test, switch and removal, with four approvals and no secret value in the chat.",
+      "category": "infrastructure",
+      "tags": [
+        "skipper",
+        "own-cloud",
+        "byoc",
+        "migration",
+        "aws",
+        "google-cloud",
+        "mctl",
+        "multicloud"
+      ],
+      "strict": true
     }
   ]
 }
