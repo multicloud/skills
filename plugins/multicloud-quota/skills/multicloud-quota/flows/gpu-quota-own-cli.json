@@ -14,7 +14,7 @@
      "who": "You, to your AI",
      "d": "Say: “Request AWS quota for one on-demand L4 or A10G GPU in us-east-1 for my connected account.” Your AI shows the plan and files each request only after your yes. For a production workload it can plan, file and track every quota the workload needs, in each region.",
      "optional": true,
-     "owner_only": true
+     "infra_only": true
     },
     {
      "id": "mc-read-quota",
@@ -35,7 +35,7 @@
       "Desired value: 8"
      ],
      "c": "mctl cloud-account quota request <cloud-account-id> --region us-east-1 \\\n  --code L-DB2E81BA --desired 8",
-     "owner_only": true,
+     "infra_only": true,
      "optional": true,
      "g": "If mctl says that quota requests are not allowed (consent: false), the organization owner allows them once: mctl cloud-account quota allow <cloud-account-id>. That is a separate yes. Then run the request again."
     },
