@@ -260,13 +260,12 @@ jobs:
 - One schedule per job: five fields of digits, `*`, `/`, `-` and `,` (Sunday is `0`, no names, no `@daily`).
   The default time zone is UTC.
 - A run does not start while the run before it still runs. A failed run waits for the next time.
-- One try of a run has 1 hour. A run that waited for a server, or that starts again after a lost server, can run
-  until 2 hours after its time.
+- One try of a run has 1 hour. All tries of one run have 2 hours together, with the wait for a server.
 - Tell the user: the job must be safe to run two times, because a run starts again when a server goes away.
 - Set `mem_limit` on the job. Add `cpus` only when the job needs steady CPU (see Slices). A job runs on top of the
   slices of the app and does not count against the spend cap: tell the user and wait for
   their yes before you add one, unless they asked for the job.
-- On hosted Skipper one job runs at a time, and a job that waits fails 2 hours after its time. One job cannot be
+- On hosted Skipper one job runs at a time, and a job that waits fails after 2 hours. One job cannot be
   larger than the spend cap (one slice on a free app).
 - Refused in a job: `manual: true`, `depends_on`, `ports`, `deploy`, `restart`, `scale`, `container_name`,
   `pre_start`, `concurrency: queue` and `missed_fires: skip`. A temporary app cannot have jobs.
