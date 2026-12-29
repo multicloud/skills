@@ -39,9 +39,9 @@ Skipper never builds: every service needs an image in a registry (see Get an ima
 1. `mctl --version` must print 0.33.1 or later. Older or missing: `uv tool install multicloud-cli`
    (or `pipx install multicloud-cli`), or `uv tool upgrade multicloud-cli`.
 2. Sign-in: an API key of the organization with the Deploy (`deploy`) access, in `MULTICLOUD_API_KEY`
-   or stored with `mctl auth login --api-key`. A browser sign-in (`mctl auth login`) can deploy only
-   where Multicloud has turned on self-serve deploys; otherwise the deploy commands refuse it with
-   `auth/key-missing`. The user runs either sign-in, not you. Exit code 3 on any command means the
+   or stored with `mctl auth login --api-key`. A browser sign-in (`mctl auth login`) can deploy
+   too. If the deploy commands refuse it with `auth/key-missing`, ask the user for a Deploy key.
+   The user runs either sign-in, not you. Exit code 3 on any command means the
    sign-in is missing or lacks `deploy`: tell the user, do not retry.
 3. The organization: `--org <org-id>` or `MULTICLOUD_ORG`.
 4. The pool, for the first deploy of an app only: `mctl pool list`. With no own pool, the app goes to a
@@ -238,7 +238,7 @@ services:
 ## Scheduled jobs
 
 To run something on a schedule (cron), put it under the top-level `jobs:` key. Do not build a timer into a web
-service: it stops when the service has no traffic.
+service: each copy of the service runs its own timer, and a replaced copy loses it.
 
 ```yaml
 jobs:
@@ -263,7 +263,8 @@ jobs:
   after 1 hour.
 - Tell the user: the job must be safe to run two times, because a run starts again when a server goes away.
 - Set `mem_limit` on the job. Add `cpus` only when the job needs steady CPU (see Slices). A job runs on top of the
-  slices of the app and does not count against the spend cap: tell the user before you add one.
+  slices of the app and does not count against the spend cap: tell the user and wait for
+  their yes before you add one, unless they asked for the job.
 - On hosted Skipper one job runs at a time, and a job that waits fails 2 hours after its time. One job cannot be
   larger than the spend cap (one slice on a free app).
 - Refused in a job: `manual: true`, `depends_on`, `ports`, `deploy`, `restart`, `scale`, `container_name`,
@@ -273,9 +274,24 @@ jobs:
   a service should wait for it.
 - `mctl app ps --json` shows each job with its schedule, last run and result. `mctl app logs <job>` shows the output.
 - On `compose/job-unsupported`, follow the fix line.
-- A GitHub Actions workflow copied from the template before 2026-12-29 drops `secrets: []` of a job, so the job
-  gets every secret of the app. Tell the user, and apply the current template. Keep the settings that the user
-  changed in the workflow.
+- A GitHub Actions workflow copied from the template can drop `secrets: []` of a job, so the job gets every secret
+  of the app. Check the step that resolves the Compose file, also in a fresh copy: it must restore `secrets: []`
+  for `jobs`, not only for `services`. If it does not, tell the user and use these commands in that step. Keep the
+  settings that the user changed in the workflow.
+
+  ```bash
+  docker compose -p "$SKIPPER_APP" -f compose.yaml config --format json > compose.json
+  if ! docker compose -p "$SKIPPER_APP" -f compose.yaml config --no-interpolate --format json > written.json; then
+    echo "::error::Skipper can not see which services and jobs have 'secrets: []': write include and extends paths and other structural values without variables"
+    exit 1
+  fi
+  jq --slurpfile w written.json 'reduce ("services", "jobs") as $s (.; if has($s) then .[$s] |= with_entries(
+    if (.value | has("secrets") | not) and $w[0][$s][.key].secrets == [] then .value.secrets = [] else . end) else . end)' \
+    compose.json > merged.json
+  mv merged.json compose.json
+  ```
+
+  `jobs:` needs Compose 5.8.0 or later on the runner too: check `docker compose version` there.
 
 ## Status and logs
 
