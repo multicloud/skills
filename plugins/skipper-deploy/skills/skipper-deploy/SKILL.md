@@ -259,8 +259,9 @@ jobs:
   stopped app stop their schedules. A free app stops after 24 hours.
 - One schedule per job: five fields of digits, `*`, `/`, `-` and `,` (Sunday is `0`, no names, no `@daily`).
   The default time zone is UTC.
-- A run does not start while the run before it still runs. A failed run waits for the next time. A run stops
-  after 1 hour.
+- A run does not start while the run before it still runs. A failed run waits for the next time.
+- One try of a run has 1 hour. A run that waited for a server, or that starts again after a lost server, can run
+  until 2 hours after its time.
 - Tell the user: the job must be safe to run two times, because a run starts again when a server goes away.
 - Set `mem_limit` on the job. Add `cpus` only when the job needs steady CPU (see Slices). A job runs on top of the
   slices of the app and does not count against the spend cap: tell the user and wait for
@@ -277,7 +278,9 @@ jobs:
 - A GitHub Actions workflow copied from the template can drop `secrets: []` of a job, so the job gets every secret
   of the app. Check the step that resolves the Compose file, also in a fresh copy: it must restore `secrets: []`
   for `jobs`, not only for `services`. If it does not, tell the user and use these commands in that step. Keep the
-  settings that the user changed in the workflow.
+  settings that the user changed in the workflow. An empty list counts as a `secrets:` list: before the restored
+  list takes effect, name each stored secret in the service or job that reads it (see Secrets), or that service
+  or job loses it.
 
   ```bash
   docker compose -p "$SKIPPER_APP" -f compose.yaml config --format json > compose.json
@@ -397,7 +400,7 @@ secrets:
     environment: DATABASE_URL
 ```
 
-- One `secrets:` list limits the whole file: a service or job then gets only the secrets under its own `secrets:` and
+- One `secrets:` list, also an empty one, limits the whole file: a service or job then gets only the secrets under its own `secrets:` and
   the ones that are keys of its own `environment:`. Before you add the first list, name every stored secret
   (`mctl app secret list --json`) in the service or job that reads it, or it loses it at the next release.
   If the file does not show which service or job reads a secret, ask the user.
