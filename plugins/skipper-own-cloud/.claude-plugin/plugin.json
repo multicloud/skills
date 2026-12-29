@@ -2,7 +2,7 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "skipper-own-cloud",
   "description": "Move a Skipper app from Multicloud's hosted pool to a pool in your own AWS or Google Cloud account. Your agent connects the account, creates the pool, copies the secrets from your vault, tests, switches and removes the old app. You approve four points.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "author": {
     "name": "Multicloud",
     "url": "https://multicloud.io"

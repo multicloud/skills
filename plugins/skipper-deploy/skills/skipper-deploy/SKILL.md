@@ -1,6 +1,6 @@
 ---
 name: skipper-deploy
-description: Use when someone wants to deploy, update, check, inspect or remove a Docker Compose app on Multicloud (Skipper) - for example "deploy this compose file", "put this app online and give me the URL", "why does my deploy fail", "show the logs of my app", "set a secret or a registry token for my app", "deploy my source code or Dockerfile", "set up GitHub Actions deploys", or "take my app down". Drives mctl app up, doctor, ps, logs, down and secret (the same as the skipper command) with --json.
+description: Use when someone wants to deploy, update, check, inspect or remove a Docker Compose app on Multicloud (Skipper) - for example "deploy this compose file", "put this app online and give me the URL", "why does my deploy fail", "show the logs of my app", "set a secret or a registry token for my app", "deploy my source code or Dockerfile", "set up GitHub Actions deploys", "run a cron job on a schedule", or "take my app down". Drives mctl app up, doctor, ps, logs, down and secret (the same as the skipper command) with --json.
 ---
 
 # Deploy a Compose app with Skipper
@@ -31,7 +31,7 @@ Skipper never builds: every service needs an image in a registry (see Get an ima
 - **Ask before `mctl app down`, before `secret delete`, and before a change the user did not ask for**
   (a different image, a removed service). Say what will change.
 - Never edit the user's application code. Edit the compose file only for a finding, for the image name (see Get
-  an image), for a location that the user asked for (see Location), or for a size that the user agreed to (see
+  an image), for a scheduled job that the user asked for (see Scheduled jobs), for a location that the user asked for (see Location), or for a size that the user agreed to (see
   Slices). Add a `Dockerfile`, a `.dockerignore` or a workflow file only after the user says yes.
 
 ## Before you start
@@ -39,9 +39,9 @@ Skipper never builds: every service needs an image in a registry (see Get an ima
 1. `mctl --version` must print 0.33.1 or later. Older or missing: `uv tool install multicloud-cli`
    (or `pipx install multicloud-cli`), or `uv tool upgrade multicloud-cli`.
 2. Sign-in: an API key of the organization with the Deploy (`deploy`) access, in `MULTICLOUD_API_KEY`
-   or stored with `mctl auth login --api-key`. A browser sign-in (`mctl auth login`) can deploy only
-   where Multicloud has turned on self-serve deploys; otherwise the deploy commands refuse it with
-   `auth/key-missing`. The user runs either sign-in, not you. Exit code 3 on any command means the
+   or stored with `mctl auth login --api-key`. A browser sign-in (`mctl auth login`) can deploy
+   too. If the deploy commands refuse it with `auth/key-missing`, ask the user for a Deploy key.
+   The user runs either sign-in, not you. Exit code 3 on any command means the
    sign-in is missing or lacks `deploy`: tell the user, do not retry.
 3. The organization: `--org <org-id>` or `MULTICLOUD_ORG`.
 4. The pool, for the first deploy of an app only: `mctl pool list`. With no own pool, the app goes to a
@@ -235,8 +235,65 @@ services:
 | `release/pre-start-timeout` | More than 5 minutes. Make the migration shorter, or split it into more releases |
 | `compose/pre-start-unsupported` | Give the step its own `command`. Keep only `command`, `user` and `working_dir` in it |
 
-Scheduled jobs (cron): Skipper does not run them yet. Tell the user. Do not build a timer into a web service:
-it stops when the service has no traffic.
+## Scheduled jobs
+
+To run something on a schedule (cron), put it under the top-level `jobs:` key. Do not build a timer into a web
+service: each copy of the service runs its own timer, and a replaced copy loses it.
+
+```yaml
+jobs:
+  nightly-report:
+    image: ghcr.io/acme/orders:2
+    command: ["python", "manage.py", "report"]
+    mem_limit: 256m
+    triggers:
+      schedule:
+        - cron: "0 7 * * 1-5"
+          timezone: Europe/London
+```
+
+- A job of an app that you build from source uses the same `image:` variable as its service, or it runs old code.
+- With the CLI: `mctl` 0.47.0 or later, and Docker Compose 5.8.0 or later when Docker resolves the file. The MCP
+  tool `deploy_app` needs neither.
+- A live deploy, `mctl app promote` and `mctl app rollback` set the schedules. A preview runs no jobs. A removed job and a
+  stopped app stop their schedules. A free app stops after 24 hours.
+- One schedule per job: five fields of digits, `*`, `/`, `-` and `,` (Sunday is `0`, no names, no `@daily`).
+  The default time zone is UTC.
+- A run does not start while the run before it still runs. A failed run waits for the next time.
+- One try of a run has 1 hour. All tries of one run have 2 hours together, with the wait for a server.
+- Tell the user: the job must be safe to run two times, because a run starts again when a server goes away.
+- Set `mem_limit` on the job. Add `cpus` only when the job needs steady CPU (see Slices). A job runs on top of the
+  slices of the app and does not count against the spend cap: tell the user and wait for
+  their yes before you add one, unless they asked for the job.
+- On hosted Skipper one job runs at a time, and a job that waits fails after 2 hours. One job cannot be
+  larger than the spend cap (one slice on a free app).
+- Refused in a job: `manual: true`, `depends_on`, `ports`, `deploy`, `restart`, `scale`, `container_name`,
+  `pre_start`, `concurrency: queue` and `missed_fires: skip`. A temporary app cannot have jobs.
+- A job name has at most 52 lowercase letters, digits and `-`, and is not the name of a service.
+- A hibernated pool runs no jobs. After a wake, a run can start before the services are ready: a job that calls
+  a service should wait for it.
+- `mctl app ps --json` shows each job with its schedule, last run and result. `mctl app logs <job>` shows the output.
+- On `compose/job-unsupported`, follow the fix line.
+- A GitHub Actions workflow copied from the template can drop `secrets: []` of a job, so the job gets every secret
+  of the app. Check the step that resolves the Compose file, also in a fresh copy: it must restore `secrets: []`
+  for `jobs`, not only for `services`. If it does not, tell the user and use these commands in that step. Keep the
+  settings that the user changed in the workflow. An empty list counts as a `secrets:` list: before the restored
+  list takes effect, name each stored secret in the service or job that reads it (see Secrets), or that service
+  or job loses it.
+
+  ```bash
+  docker compose -p "$SKIPPER_APP" -f compose.yaml config --format json > compose.json
+  if ! docker compose -p "$SKIPPER_APP" -f compose.yaml config --no-interpolate --format json > written.json; then
+    echo "::error::Skipper can not see which services and jobs have 'secrets: []': write include and extends paths and other structural values without variables"
+    exit 1
+  fi
+  jq --slurpfile w written.json 'reduce ("services", "jobs") as $s (.; if has($s) then .[$s] |= with_entries(
+    if (.value | has("secrets") | not) and $w[0][$s][.key].secrets == [] then .value.secrets = [] else . end) else . end)' \
+    compose.json > merged.json
+  mv merged.json compose.json
+  ```
+
+  `jobs:` needs Compose 5.8.0 or later on the runner too: check `docker compose version` there.
 
 ## Status and logs
 
@@ -342,10 +399,10 @@ secrets:
     environment: DATABASE_URL
 ```
 
-- One `secrets:` list limits the whole file: a service then gets only the secrets under its own `secrets:` and
+- One `secrets:` list, also an empty one, limits the whole file: a service or job then gets only the secrets under its own `secrets:` and
   the ones that are keys of its own `environment:`. Before you add the first list, name every stored secret
-  (`mctl app secret list --json`) in the service that reads it, or that service loses it at the next release.
-  If the file does not show which service reads a secret, ask the user.
+  (`mctl app secret list --json`) in the service or job that reads it, or it loses it at the next release.
+  If the file does not show which service or job reads a secret, ask the user.
 - Each name under a service also needs its entry in the top-level `secrets:`, as in the example. Do not write a
   bare `NAME:` under `environment:` instead: Compose fills it from the local shell or `.env` file, and that value
   leaves the computer.
