@@ -1,6 +1,6 @@
 ---
 name: skipper-deploy
-description: Use when someone wants to deploy, update, check, inspect or remove a Docker Compose app on Multicloud (Skipper) - for example "deploy this compose file", "put this app online and give me the URL", "why does my deploy fail", "show the logs of my app", "set a secret or a registry token for my app", "deploy my source code or Dockerfile", "set up GitHub Actions deploys", or "take my app down". Drives mctl app up, doctor, ps, logs, down and secret (the same as the skipper command) with --json.
+description: Use when someone wants to deploy, update, check, inspect or remove a Docker Compose app on Multicloud (Skipper) - for example "deploy this compose file", "put this app online and give me the URL", "why does my deploy fail", "show the logs of my app", "set a secret or a registry token for my app", "deploy my source code or Dockerfile", "set up GitHub Actions deploys", "run a cron job on a schedule", or "take my app down". Drives mctl app up, doctor, ps, logs, down and secret (the same as the skipper command) with --json.
 ---
 
 # Deploy a Compose app with Skipper
@@ -31,7 +31,7 @@ Skipper never builds: every service needs an image in a registry (see Get an ima
 - **Ask before `mctl app down`, before `secret delete`, and before a change the user did not ask for**
   (a different image, a removed service). Say what will change.
 - Never edit the user's application code. Edit the compose file only for a finding, for the image name (see Get
-  an image), for a location that the user asked for (see Location), or for a size that the user agreed to (see
+  an image), for a scheduled job that the user asked for (see Scheduled jobs), for a location that the user asked for (see Location), or for a size that the user agreed to (see
   Slices). Add a `Dockerfile`, a `.dockerignore` or a workflow file only after the user says yes.
 
 ## Before you start
@@ -245,23 +245,27 @@ jobs:
   nightly-report:
     image: ghcr.io/acme/orders:2
     command: ["python", "manage.py", "report"]
-    mem_limit: 512m
+    mem_limit: 256m
     triggers:
       schedule:
         - cron: "0 7 * * 1-5"
           timezone: Europe/London
 ```
 
+- A job of an app that you build from source uses the same `image:` variable as its service, or it runs old code.
 - With the CLI: `mctl` 0.47.0 or later, and Docker Compose 5.8.0 or later when Docker resolves the file. The MCP
   tool `deploy_app` needs neither.
-- A live deploy, `mctl app promote` and `mctl app rollback` set the schedules. A preview runs no jobs.
+- A live deploy, `mctl app promote` and `mctl app rollback` set the schedules. A preview runs no jobs. A removed job and a
+  stopped app stop their schedules. A free app stops after 24 hours.
 - One schedule per job: five fields of digits, `*`, `/`, `-` and `,` (Sunday is `0`, no names, no `@daily`).
   The default time zone is UTC.
 - A run does not start while the run before it still runs. A failed run waits for the next time. A run stops
   after 1 hour.
 - Tell the user: the job must be safe to run two times, because a run starts again when a server goes away.
-- Set `mem_limit` and `cpus` on the job. On hosted Skipper one job runs at a time, and one job cannot be larger
-  than the spend cap (one slice on a free app).
+- Set `mem_limit` on the job. Add `cpus` only when the job needs steady CPU (see Slices). A job runs on top of the
+  slices of the app and does not count against the spend cap: tell the user before you add one.
+- On hosted Skipper one job runs at a time, and a job that waits fails 2 hours after its time. One job cannot be
+  larger than the spend cap (one slice on a free app).
 - Refused in a job: `manual: true`, `depends_on`, `ports`, `deploy`, `restart`, `scale`, `container_name`,
   `pre_start`, `concurrency: queue` and `missed_fires: skip`. A temporary app cannot have jobs.
 - A job name has at most 52 lowercase letters, digits and `-`, and is not the name of a service.
@@ -269,8 +273,9 @@ jobs:
   a service should wait for it.
 - `mctl app ps --json` shows each job with its schedule, last run and result. `mctl app logs <job>` shows the output.
 - On `compose/job-unsupported`, follow the fix line.
-- A GitHub Actions workflow copied from the template before 2026-12-28 drops `secrets: []` of a job, so the job
-  gets every secret of the app. Copy the template again.
+- A GitHub Actions workflow copied from the template before 2026-12-29 drops `secrets: []` of a job, so the job
+  gets every secret of the app. Tell the user, and apply the current template. Keep the settings that the user
+  changed in the workflow.
 
 ## Status and logs
 
@@ -376,10 +381,10 @@ secrets:
     environment: DATABASE_URL
 ```
 
-- One `secrets:` list limits the whole file: a service then gets only the secrets under its own `secrets:` and
+- One `secrets:` list limits the whole file: a service or job then gets only the secrets under its own `secrets:` and
   the ones that are keys of its own `environment:`. Before you add the first list, name every stored secret
-  (`mctl app secret list --json`) in the service that reads it, or that service loses it at the next release.
-  If the file does not show which service reads a secret, ask the user.
+  (`mctl app secret list --json`) in the service or job that reads it, or it loses it at the next release.
+  If the file does not show which service or job reads a secret, ask the user.
 - Each name under a service also needs its entry in the top-level `secrets:`, as in the example. Do not write a
   bare `NAME:` under `environment:` instead: Compose fills it from the local shell or `.env` file, and that value
   leaves the computer.
