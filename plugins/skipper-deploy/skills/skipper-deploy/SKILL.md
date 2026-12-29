@@ -235,8 +235,42 @@ services:
 | `release/pre-start-timeout` | More than 5 minutes. Make the migration shorter, or split it into more releases |
 | `compose/pre-start-unsupported` | Give the step its own `command`. Keep only `command`, `user` and `working_dir` in it |
 
-Scheduled jobs (cron): Skipper does not run them yet. Tell the user. Do not build a timer into a web service:
-it stops when the service has no traffic.
+## Scheduled jobs
+
+To run something on a schedule (cron), put it under the top-level `jobs:` key. Do not build a timer into a web
+service: it stops when the service has no traffic.
+
+```yaml
+jobs:
+  nightly-report:
+    image: ghcr.io/acme/orders:2
+    command: ["python", "manage.py", "report"]
+    mem_limit: 512m
+    triggers:
+      schedule:
+        - cron: "0 7 * * 1-5"
+          timezone: Europe/London
+```
+
+- With the CLI: `mctl` 0.47.0 or later, and Docker Compose 5.8.0 or later when Docker resolves the file. The MCP
+  tool `deploy_app` needs neither.
+- A live deploy, `mctl app promote` and `mctl app rollback` set the schedules. A preview runs no jobs.
+- One schedule per job: five fields of digits, `*`, `/`, `-` and `,` (Sunday is `0`, no names, no `@daily`).
+  The default time zone is UTC.
+- A run does not start while the run before it still runs. A failed run waits for the next time. A run stops
+  after 1 hour.
+- Tell the user: the job must be safe to run two times, because a run starts again when a server goes away.
+- Set `mem_limit` and `cpus` on the job. On hosted Skipper one job runs at a time, and one job cannot be larger
+  than the spend cap (one slice on a free app).
+- Refused in a job: `manual: true`, `depends_on`, `ports`, `deploy`, `restart`, `scale`, `container_name`,
+  `pre_start`, `concurrency: queue` and `missed_fires: skip`. A temporary app cannot have jobs.
+- A job name has at most 52 lowercase letters, digits and `-`, and is not the name of a service.
+- A hibernated pool runs no jobs. After a wake, a run can start before the services are ready: a job that calls
+  a service should wait for it.
+- `mctl app ps --json` shows each job with its schedule, last run and result. `mctl app logs <job>` shows the output.
+- On `compose/job-unsupported`, follow the fix line.
+- A GitHub Actions workflow copied from the template before 2026-12-28 drops `secrets: []` of a job, so the job
+  gets every secret of the app. Copy the template again.
 
 ## Status and logs
 
