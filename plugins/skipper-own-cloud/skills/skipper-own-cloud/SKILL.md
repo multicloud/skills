@@ -19,12 +19,14 @@ queue, a broker, a session store) is not covered here: the new app would get an 
   approval does not cover the next one.
 - **An app with scheduled jobs cannot be moved yet.** A scheduled job is a top-level `jobs:` key in the Compose
   file, or a job in `app.jobs` of `mctl app ps --app shop --org acme --json` (without a shell: `jobs` of
-  `get_app`). It does not mean queue workers. Look at both before step 2, before approval 3, in step 6 before the
-  redirect, and when you continue a move. After the redirect, `shop` lists no job: look at the original Compose file
-  as it is now in the repository, and at `shop-own`, also in step 7. If there is a job, tell the user that this skill
-  cannot move such an app yet, and stop. Before step 4 there is nothing to undo. From step 4 on, first follow
-  "The way back", skip its items 3 and 4 if you never deployed the redirect, and start each paused deploy of `shop`
-  again. Do not remove `jobs:` from `shop` or stop a job of `shop` to get past this rule.
+  `get_app`). It does not mean queue workers. Look at both before step 2, before the deploy in step 4, before
+  approval 3, in step 6 before the redirect, and when you continue a move. After the redirect, `shop` lists no job:
+  look at the original Compose file as it is now in the repository, and at `shop-own`, also in step 7. If there is a
+  job, tell the user that this skill cannot move such an app yet, and stop. Until you deploy `shop-own` in step 4,
+  there is no app to undo: tell the user about a pool that costs money and about secrets that you set for
+  `shop-own`. After that deploy, first follow "The way back", skip its items 3 and 4 if you never deployed the
+  redirect, and start each paused deploy of `shop` again. Do not remove `jobs:` from `shop` or stop a job of `shop`
+  to get past this rule. The rule ends when step 7 is complete: after that, `shop-own` may get jobs.
 - **Never run two workers.** A worker of the new app starts only after the check in step 6.
 - **A secret value never enters the chat, a file, a command line or your context.** You may move a value only
   through a pipe, and only from the vault that the user named (step 3).
@@ -153,7 +155,8 @@ A stored value cannot be read back, so each value comes from the user's vault ag
 
 ## Step 4: Deploy the new app without workers
 
-1. Copy the Compose file to `compose.own-cloud.yaml`. Set the top-level `name: shop-own`. Remove each worker and
+1. Look for scheduled jobs again (the rules above): one can arrive after step 2. Then copy the Compose file to
+   `compose.own-cloud.yaml`. The copy must have no `jobs:`. Set the top-level `name: shop-own`. Remove each worker and
    scheduler service and `x-skipper.location`. Turn off each scheduler and consumer inside a public
    service with the setting from step 1. Write the memory limits. For two nodes, set `x-skipper.scale` with
    `min: 2` on the public services. Change nothing else.
